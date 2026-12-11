@@ -47,9 +47,15 @@ export type Booking = {
   updatedAt: Date;
 };
 
+/** The ambulance fields shown on a booking. */
+export type AmbulanceSummary = Pick<Ambulance, 'id' | 'vehicleNumber' | 'type'>;
+
+/** A booking joined with its assigned ambulance (null until assigned). */
+export type BookingWithAmbulance = Booking & {
+  ambulance: AmbulanceSummary | null;
+};
+
 export type StatusHistoryEntry = {
-  id: number;
-  bookingId: string;
   fromStatus: BookingStatus | null; // null for the initial 'requested' entry
   toStatus: BookingStatus;
   changedAt: Date;
