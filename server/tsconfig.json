@@ -6,6 +6,7 @@
     "moduleResolution": "nodenext",
     "types": ["node", "jest"],
     "strict": true,
+    "isolatedModules": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
