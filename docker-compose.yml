@@ -1,3 +1,20 @@
+# Shared settings for the api and worker containers (same image, different entrypoint).
+x-server-env: &server-env
+  DATABASE_URL: postgres://postgres:postgres@postgres:5432/rapiddispatch
+  QUEUE_DRIVER: sqs
+  AWS_REGION: ap-south-1
+  AWS_ENDPOINT_URL: http://localstack:4566
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+  SQS_QUEUE_URL: http://localstack:4566/000000000000/rapiddispatch-events
+  LOG_LEVEL: info
+
+x-server-depends-on: &server-depends-on
+  postgres:
+    condition: service_healthy
+  localstack:
+    condition: service_healthy
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -36,23 +53,20 @@ services:
     # Apply pending migrations and the idempotent seed, then start the API.
     command: sh -c "node dist/db/migrate.js && node dist/db/seed.js && node dist/index.js"
     environment:
+      <<: *server-env
       PORT: 4000
-      DATABASE_URL: postgres://postgres:postgres@postgres:5432/rapiddispatch
-      QUEUE_DRIVER: sqs
-      AWS_REGION: ap-south-1
-      AWS_ENDPOINT_URL: http://localstack:4566
-      AWS_ACCESS_KEY_ID: test
-      AWS_SECRET_ACCESS_KEY: test
-      SQS_QUEUE_URL: http://localstack:4566/000000000000/rapiddispatch-events
       CORS_ORIGIN: http://localhost:5173
-      LOG_LEVEL: info
     ports:
       - "4000:4000"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      localstack:
-        condition: service_healthy
+    depends_on: *server-depends-on
+
+  worker:
+    build: ./server
+    # Outbox relay + SMS notification consumer. Runs migrations too (guarded by an advisory lock),
+    # so it never starts against a schema the api has not created yet.
+    command: sh -c "node dist/db/migrate.js && node dist/worker.js"
+    environment: *server-env
+    depends_on: *server-depends-on
 
 volumes:
   pgdata:

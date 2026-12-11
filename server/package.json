@@ -12,7 +12,9 @@
     "seed": "tsx src/db/seed.ts",
     "db:setup": "npm run migrate && npm run seed",
     "typecheck": "tsc --noEmit",
-    "test": "jest --runInBand"
+    "test": "jest --runInBand",
+    "dev:worker": "tsx watch src/worker.ts",
+    "worker": "node dist/worker.js"
   },
   "engines": {
     "node": ">=22"
