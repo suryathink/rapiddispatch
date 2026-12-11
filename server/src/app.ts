@@ -7,6 +7,7 @@ import { requestLogger } from './middleware/requestLogger';
 import { ambulancesRouter } from './routes/ambulances.routes';
 import { bookingsRouter } from './routes/bookings.routes';
 import { healthRouter } from './routes/health.routes';
+import { reportsRouter } from './routes/reports.routes';
 
 export function createApp() {
   const app = express();
@@ -19,6 +20,7 @@ export function createApp() {
   app.use('/api', healthRouter);
   app.use('/api', bookingsRouter);
   app.use('/api', ambulancesRouter);
+  app.use('/api', reportsRouter);
 
   // Must come after all routes.
   app.use(notFoundHandler);
