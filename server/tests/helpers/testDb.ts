@@ -39,7 +39,7 @@ export async function prepareTestDb(): Promise<void> {
 /** Empties every table so each test starts from a known state. */
 export async function resetDb(): Promise<void> {
   testDatabaseName();
-  await pool.query('TRUNCATE booking_status_history, bookings, ambulances RESTART IDENTITY CASCADE');
+  await pool.query('TRUNCATE outbox_events, booking_status_history, bookings, ambulances RESTART IDENTITY CASCADE');
 }
 
 export async function closeDb(): Promise<void> {

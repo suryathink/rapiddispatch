@@ -1,15 +1,18 @@
 import { setLockTimeout } from '../db/locks';
 import { withTransaction } from '../db/transaction';
 import { ConflictError, NotFoundError } from '../domain/errors';
+import { buildBookingEventPayload } from '../domain/events';
 import { allowedTransitions, canTransition, isTerminal } from '../domain/statusTransitions';
 import type { BookingStatus, BookingWithAmbulance } from '../domain/types';
 import { markAmbulanceAvailable } from '../queries/ambulances.db';
 import { findBookingById, findBookingByIdForUpdate, setBookingStatus } from '../queries/bookings.db';
+import { insertOutboxEvent } from '../queries/outbox.db';
 import { insertStatusHistory } from '../queries/statusHistory.db';
 
 /**
  * Moves a booking to its next status, in ONE transaction:
- *   lock booking → check the move → update status → write history → free the ambulance if finished.
+ *   lock booking → check the move → update status → write history → free the ambulance if finished
+ *   → on completed, write a 'booking.completed' event to the outbox.
  *
  * The booking row lock serialises competing requests (a double click, or one dispatcher cancelling
  * while another completes): the second request waits, sees the new status and gets a 409.
@@ -49,7 +52,12 @@ export async function updateStatus(bookingId: string, target: BookingStatus): Pr
       await markAmbulanceAvailable(client, booking.ambulanceId);
     }
 
-    const updated = await findBookingById(client, bookingId);
-    return updated!;
+    const updated = (await findBookingById(client, bookingId))!;
+
+    // The patient is notified when the trip completes; the event commits with the status change.
+    if (target === 'completed') {
+      await insertOutboxEvent(client, 'booking.completed', buildBookingEventPayload(updated));
+    }
+    return updated;
   });
 }

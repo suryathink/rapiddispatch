@@ -1,10 +1,12 @@
 import { setLockTimeout } from '../db/locks';
 import { withTransaction } from '../db/transaction';
 import { etaMinutes } from '../domain/distance';
+import { buildBookingEventPayload } from '../domain/events';
 import { ConflictError, NotFoundError } from '../domain/errors';
 import type { BookingWithAmbulance } from '../domain/types';
 import { findBestAvailableAmbulanceForUpdate, markAmbulanceBusy } from '../queries/ambulances.db';
 import { findBookingById, findBookingByIdForUpdate, setBookingAssigned } from '../queries/bookings.db';
+import { insertOutboxEvent } from '../queries/outbox.db';
 import { insertStatusHistory } from '../queries/statusHistory.db';
 
 /**
@@ -18,6 +20,8 @@ import { insertStatusHistory } from '../queries/statusHistory.db';
  *     (or gets 409 NO_AMBULANCE_AVAILABLE if none is left).
  *  3. Safety net: a partial unique index on bookings(ambulance_id) for active statuses makes
  *     a double assignment impossible at the database level even if this code had a bug.
+ *
+ * The 'booking.assigned' event is written to the outbox in the same transaction (see outboxRelay.ts).
  *
  * Lock order is always booking first, then ambulance (the status flow does the same),
  * so two transactions can never deadlock waiting on each other.
@@ -55,8 +59,11 @@ export async function assignAmbulance(bookingId: string): Promise<BookingWithAmb
     await setBookingAssigned(client, bookingId, match.ambulance.id, etaMinutes(match.distanceKm));
     await insertStatusHistory(client, bookingId, 'requested', 'assigned');
 
-    // Re-read with the ambulance joined, inside the same transaction, for the response.
-    const updated = await findBookingById(client, bookingId);
-    return updated!;
+    // Re-read with the ambulance joined, inside the same transaction, for the response and the event.
+    const updated = (await findBookingById(client, bookingId))!;
+
+    // Same transaction as the assignment: the SMS event exists if and only if the assignment commits.
+    await insertOutboxEvent(client, 'booking.assigned', buildBookingEventPayload(updated));
+    return updated;
   });
 }
