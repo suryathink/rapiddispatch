@@ -41,16 +41,16 @@ export async function relayOutboxBatch(publisher: QueuePublisher, batchSize = BA
         await publisher.publish(message);
         await markEventPublished(client, event.id);
         result.published += 1;
-        logger.info({ eventId: event.id, type: event.eventType }, 'Outbox event published');
+        logger.info('Outbox event published', { eventId: event.id, type: event.eventType });
       } catch (err) {
         const attempt = event.attempts + 1;
         await markEventAttemptFailed(client, event.id, (err as Error).message ?? String(err), MAX_ATTEMPTS);
         result.failed += 1;
         const log = { err, eventId: event.id, type: event.eventType, attempt };
         if (attempt >= MAX_ATTEMPTS) {
-          logger.error(log, 'Outbox event gave up after max attempts; marked failed');
+          logger.error('Outbox event gave up after max attempts; marked failed', log);
         } else {
-          logger.warn(log, 'Outbox event publish failed; will retry');
+          logger.warn('Outbox event publish failed; will retry', log);
         }
       }
     }
@@ -75,13 +75,13 @@ export function startOutboxRelay(publisher: QueuePublisher, intervalMs = 1000): 
         const { published, failed } = await relayOutboxBatch(publisher);
         if (published + failed === BATCH_SIZE) delay = 0;
       } catch (err) {
-        logger.error({ err }, 'Outbox relay batch failed');
+        logger.error('Outbox relay batch failed', { err });
       }
       if (!stopped) timer = setTimeout(tick, delay);
     })();
   };
 
-  logger.info({ intervalMs }, 'Outbox relay started');
+  logger.info('Outbox relay started', { intervalMs });
   tick();
 
   return {

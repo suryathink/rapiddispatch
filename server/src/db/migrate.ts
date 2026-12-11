@@ -44,7 +44,7 @@ export async function runMigrations(db: Pool = pool): Promise<void> {
         await client.query(sql);
         await client.query('INSERT INTO schema_migrations (filename) VALUES ($1)', [file]);
         await client.query('COMMIT');
-        logger.info({ migration: file }, 'Migration applied');
+        logger.info('Migration applied', { migration: file });
       } catch (err) {
         await client.query('ROLLBACK');
         throw new Error(`Migration ${file} failed: ${(err as Error).message}`);
@@ -64,7 +64,7 @@ if (require.main === module) {
       return pool.end();
     })
     .catch((err: unknown) => {
-      logger.error({ err }, 'Migration run failed');
+      logger.error('Migration run failed', { err });
       process.exit(1);
     });
 }

@@ -43,7 +43,7 @@ export async function processMessage(consumer: QueueConsumer, received: Received
     parsed = undefined;
   }
   if (!parsed?.success) {
-    logger.error({ issues: parsed?.error.issues }, 'Invalid queue message; leaving it for retry/DLQ');
+    logger.error('Invalid queue message; leaving it for retry/DLQ', { issues: parsed?.error.issues });
     return 'invalid';
   }
   const message = parsed.data;
@@ -59,17 +59,19 @@ export async function processMessage(consumer: QueueConsumer, received: Received
       return false;
     }
     // The "send". A real SMS provider call would go here.
-    logger.info(
-      { eventId: message.eventId, type: message.type, to: maskPhone(message.payload.phone), sms: smsText },
-      'SMS sent',
-    );
+    logger.info('SMS sent', {
+      eventId: message.eventId,
+      type: message.type,
+      to: maskPhone(message.payload.phone),
+      sms: smsText,
+    });
     return true;
   });
 
   await consumer.delete(received.receiptHandle);
 
   if (!sent) {
-    logger.info({ eventId: message.eventId }, 'Duplicate event skipped');
+    logger.info('Duplicate event skipped', { eventId: message.eventId });
     return 'duplicate';
   }
   return 'sent';
@@ -90,7 +92,7 @@ export function startNotificationConsumer(consumer: QueueConsumer, errorBackoffM
       try {
         batch = await consumer.receive();
       } catch (err) {
-        logger.error({ err }, 'Queue receive failed; backing off');
+        logger.error('Queue receive failed; backing off', { err });
         await new Promise((resolve) => setTimeout(resolve, errorBackoffMs));
         continue;
       }
@@ -102,7 +104,7 @@ export function startNotificationConsumer(consumer: QueueConsumer, errorBackoffM
             await processMessage(consumer, received);
           } catch (err) {
             // Not deleted, so it will be retried (and eventually dead-lettered).
-            logger.error({ err }, 'Processing message failed; it will be redelivered');
+            logger.error('Processing message failed; it will be redelivered', { err });
           }
         }
       })();

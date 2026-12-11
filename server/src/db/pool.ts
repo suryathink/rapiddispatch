@@ -9,7 +9,7 @@ export const pool = new Pool({
 
 // An idle client can error if Postgres restarts. Log it instead of crashing the process.
 pool.on('error', (err) => {
-  logger.error({ err }, 'Unexpected error on idle Postgres client');
+  logger.error('Unexpected error on idle Postgres client', { err });
 });
 
 /**

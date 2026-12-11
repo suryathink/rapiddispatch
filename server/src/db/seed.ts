@@ -53,11 +53,11 @@ export async function seedAmbulances(db: Pool = pool): Promise<number> {
 if (require.main === module) {
   seedAmbulances()
     .then((inserted) => {
-      logger.info({ inserted, total: AMBULANCES.length }, 'Seed complete');
+      logger.info('Seed complete', { inserted, total: AMBULANCES.length });
       return pool.end();
     })
     .catch((err: unknown) => {
-      logger.error({ err }, 'Seed failed');
+      logger.error('Seed failed', { err });
       process.exit(1);
     });
 }

@@ -59,17 +59,17 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
   if (pgCode === '23505') {
     // Unique violation. The main case is the safety-net index that stops one ambulance
     // from being on two active bookings, if the locking logic ever let that through.
-    logger.warn({ err, requestId }, 'Unique constraint violation');
+    logger.warn('Unique constraint violation', { err, requestId });
     sendError(res, 409, 'CONFLICT', 'The request conflicts with the current state. Please refresh and retry.');
     return;
   }
   if (pgCode === '55P03') {
     // lock_timeout hit: another request held the row lock too long.
-    logger.warn({ err, requestId }, 'Lock timeout');
+    logger.warn('Lock timeout', { err, requestId });
     sendError(res, 503, 'SERVICE_BUSY', 'The system is busy, please retry.');
     return;
   }
 
-  logger.error({ err, requestId }, 'Unhandled error');
+  logger.error('Unhandled error', { err, requestId });
   sendError(res, 500, 'INTERNAL_ERROR', 'Something went wrong. Please try again.');
 }

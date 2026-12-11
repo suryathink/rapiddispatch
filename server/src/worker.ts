@@ -10,13 +10,13 @@ import { logger } from './utils/logger';
 // scaled or restarted on its own.
 
 const queue = createQueue();
-logger.info({ queueDriver: env.QUEUE_DRIVER }, 'Worker starting');
+logger.info('Worker starting', { queueDriver: env.QUEUE_DRIVER });
 
 const relay = startOutboxRelay(queue);
 const consumer = startNotificationConsumer(queue);
 
 async function shutdown(signal: string) {
-  logger.info({ signal }, 'Worker shutting down');
+  logger.info('Worker shutting down', { signal });
   await Promise.all([relay.stop(), consumer.stop()]);
   await pool.end();
   process.exit(0);

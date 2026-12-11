@@ -6,18 +6,18 @@ import { logger } from './utils/logger';
 const app = createApp();
 
 const server = app.listen(env.PORT, () => {
-  logger.info({ port: env.PORT }, 'API listening');
+  logger.info('API listening', { port: env.PORT });
 });
 
 // Stop accepting requests, let in-flight ones finish, then close the DB pool.
 function shutdown(signal: string) {
-  logger.info({ signal }, 'Shutting down');
+  logger.info('Shutting down', { signal });
   server.close(() => {
     pool
       .end()
       .then(() => process.exit(0))
       .catch((err: unknown) => {
-        logger.error({ err }, 'Error closing DB pool');
+        logger.error('Error closing DB pool', { err });
         process.exit(1);
       });
   });
