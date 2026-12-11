@@ -14,6 +14,7 @@ export function createApp() {
   const app = express();
 
   app.use(helmet());
+  // Only the listed frontends (CORS_ORIGIN) may call the API from a browser.
   app.use(cors({ origin: env.CORS_ORIGIN }));
   app.use(express.json({ limit: '100kb' }));
   app.use(requestLogger);
