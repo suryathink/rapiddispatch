@@ -113,3 +113,22 @@ export async function countBookings(db: Db, filter: Omit<BookingFilter, 'limit' 
   );
   return rows[0]!.total;
 }
+
+/**
+ * Reads a booking and LOCKS its row until the transaction ends. Must run inside a transaction.
+ * A second transaction locking the same booking waits here, then sees the first one's changes.
+ * FOR UPDATE OF b locks only the booking row, not the joined ambulance.
+ */
+export async function findBookingByIdForUpdate(db: Db, id: string): Promise<BookingWithAmbulance | null> {
+  const { rows } = await db.query<BookingRow>(`${SELECT_BOOKING_WITH_AMBULANCE} WHERE b.id = $1 FOR UPDATE OF b`, [id]);
+  return rows[0] ? toBooking(rows[0]) : null;
+}
+
+export async function setBookingAssigned(db: Db, id: string, ambulanceId: string, etaMinutes: number): Promise<void> {
+  await db.query(
+    `UPDATE bookings
+     SET status = 'assigned', ambulance_id = $2, eta_minutes = $3, updated_at = now()
+     WHERE id = $1`,
+    [id, ambulanceId, etaMinutes],
+  );
+}

@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { allowedTransitions } from '../domain/statusTransitions';
 import type { BookingWithAmbulance } from '../domain/types';
+import * as assignmentService from '../services/assignment.service';
 import * as bookingsService from '../services/bookings.service';
 import {
   bookingIdParamsSchema,
@@ -48,4 +49,10 @@ export async function getBooking(req: Request, res: Response): Promise<void> {
   const { id } = validate(bookingIdParamsSchema, req.params);
   const { booking, history } = await bookingsService.getBookingWithHistory(id);
   res.json({ ...toBookingResponse(booking), history });
+}
+
+export async function assignAmbulance(req: Request, res: Response): Promise<void> {
+  const { id } = validate(bookingIdParamsSchema, req.params);
+  const booking = await assignmentService.assignAmbulance(id);
+  res.json(toBookingResponse(booking));
 }

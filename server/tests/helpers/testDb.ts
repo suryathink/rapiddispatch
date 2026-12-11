@@ -71,11 +71,13 @@ export async function createBookingRow(
     status: BookingStatus;
     ambulanceId: string | null;
     createdAt: Date;
+    pickupLat: number;
+    pickupLng: number;
   }> = {},
 ): Promise<string> {
   const { rows } = await pool.query<{ id: string }>(
     `INSERT INTO bookings (patient_name, phone, pickup_lat, pickup_lng, destination_hospital, priority, status, ambulance_id, created_at)
-     VALUES ($1, '9876543210', 17.44, 78.38, 'Test Hospital', $2, $3, $4, $5)
+     VALUES ($1, '9876543210', $6, $7, 'Test Hospital', $2, $3, $4, $5)
      RETURNING id`,
     [
       overrides.patientName ?? 'Test Patient',
@@ -83,6 +85,8 @@ export async function createBookingRow(
       overrides.status ?? 'requested',
       overrides.ambulanceId ?? null,
       overrides.createdAt ?? new Date(),
+      overrides.pickupLat ?? 17.44,
+      overrides.pickupLng ?? 78.38,
     ],
   );
   return rows[0]!.id;
