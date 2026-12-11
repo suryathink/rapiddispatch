@@ -3,10 +3,12 @@ import { allowedTransitions } from '../domain/statusTransitions';
 import type { BookingWithAmbulance } from '../domain/types';
 import * as assignmentService from '../services/assignment.service';
 import * as bookingsService from '../services/bookings.service';
+import * as statusService from '../services/status.service';
 import {
   bookingIdParamsSchema,
   createBookingSchema,
   listBookingsQuerySchema,
+  updateStatusSchema,
 } from '../validation/bookings.schema';
 import { validate } from '../validation/validate';
 
@@ -54,5 +56,12 @@ export async function getBooking(req: Request, res: Response): Promise<void> {
 export async function assignAmbulance(req: Request, res: Response): Promise<void> {
   const { id } = validate(bookingIdParamsSchema, req.params);
   const booking = await assignmentService.assignAmbulance(id);
+  res.json(toBookingResponse(booking));
+}
+
+export async function updateStatus(req: Request, res: Response): Promise<void> {
+  const { id } = validate(bookingIdParamsSchema, req.params);
+  const { status } = validate(updateStatusSchema, req.body);
+  const booking = await statusService.updateStatus(id, status);
   res.json(toBookingResponse(booking));
 }

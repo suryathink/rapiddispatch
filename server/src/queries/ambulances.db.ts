@@ -100,3 +100,8 @@ export async function markAmbulanceBusy(db: Db, ambulanceId: string): Promise<bo
   );
   return result.rowCount === 1;
 }
+
+/** Frees an ambulance when its booking is completed or cancelled. */
+export async function markAmbulanceAvailable(db: Db, ambulanceId: string): Promise<void> {
+  await db.query(`UPDATE ambulances SET status = 'available', updated_at = now() WHERE id = $1`, [ambulanceId]);
+}

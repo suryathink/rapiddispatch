@@ -132,3 +132,7 @@ export async function setBookingAssigned(db: Db, id: string, ambulanceId: string
     [id, ambulanceId, etaMinutes],
   );
 }
+
+export async function setBookingStatus(db: Db, id: string, status: BookingStatus): Promise<void> {
+  await db.query(`UPDATE bookings SET status = $2, updated_at = now() WHERE id = $1`, [id, status]);
+}
