@@ -2,6 +2,8 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import { env } from './config/env';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { requestLogger } from './middleware/requestLogger';
 import { healthRouter } from './routes/health.routes';
 
 export function createApp() {
@@ -10,8 +12,13 @@ export function createApp() {
   app.use(helmet());
   app.use(cors({ origin: env.CORS_ORIGIN }));
   app.use(express.json({ limit: '100kb' }));
+  app.use(requestLogger);
 
   app.use('/api', healthRouter);
+
+  // Must come after all routes.
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
   return app;
 }
