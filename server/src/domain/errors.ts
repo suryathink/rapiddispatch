@@ -1,3 +1,5 @@
+import { StatusCodes } from 'http-status-codes';
+
 // Every expected failure is thrown as an AppError. The error handler turns it into
 //   { "error": { "code", "message", "details" } }
 // with the matching HTTP status. Anything that is not an AppError becomes a 500.
@@ -33,14 +35,14 @@ export class AppError extends Error {
 /** 400: the request body, query or params failed validation. */
 export class ValidationError extends AppError {
   constructor(details: FieldIssue[], message = 'Request validation failed') {
-    super(400, 'VALIDATION_ERROR', message, details);
+    super(StatusCodes.BAD_REQUEST, 'VALIDATION_ERROR', message, details);
   }
 }
 
 /** 404: the requested resource does not exist. */
 export class NotFoundError extends AppError {
   constructor(message: string) {
-    super(404, 'NOT_FOUND', message);
+    super(StatusCodes.NOT_FOUND, 'NOT_FOUND', message);
   }
 }
 
@@ -50,6 +52,6 @@ export class ConflictError extends AppError {
     message: string,
     code: Extract<ErrorCode, 'CONFLICT' | 'INVALID_TRANSITION' | 'BOOKING_NOT_ASSIGNABLE' | 'NO_AMBULANCE_AVAILABLE'> = 'CONFLICT',
   ) {
-    super(409, code, message);
+    super(StatusCodes.CONFLICT, code, message);
   }
 }

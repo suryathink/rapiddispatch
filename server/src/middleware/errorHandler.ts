@@ -1,3 +1,4 @@
+import { StatusCodes } from 'http-status-codes';
 import type { NextFunction, Request, Response } from 'express';
 import { AppError, type ErrorCode, type FieldIssue } from '../domain/errors';
 import { logger } from '../utils/logger';
@@ -29,7 +30,7 @@ function getBodyParserType(err: unknown): string | undefined {
 
 /** Any path that no router handled. Registered after all routes. */
 export function notFoundHandler(req: Request, res: Response): void {
-  sendError(res, 404, 'NOT_FOUND', `Route ${req.method} ${req.path} not found`);
+  sendError(res, StatusCodes.NOT_FOUND, 'NOT_FOUND', `Route ${req.method} ${req.path} not found`);
 }
 
 /**
@@ -47,11 +48,11 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
 
   const bodyParserType = getBodyParserType(err);
   if (bodyParserType === 'entity.parse.failed') {
-    sendError(res, 400, 'VALIDATION_ERROR', 'Request body is not valid JSON');
+    sendError(res, StatusCodes.BAD_REQUEST, 'VALIDATION_ERROR', 'Request body is not valid JSON');
     return;
   }
   if (bodyParserType === 'entity.too.large') {
-    sendError(res, 413, 'PAYLOAD_TOO_LARGE', 'Request body is too large');
+    sendError(res, StatusCodes.REQUEST_TOO_LONG, 'PAYLOAD_TOO_LARGE', 'Request body is too large');
     return;
   }
 
@@ -60,16 +61,16 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     // Unique violation. The main case is the safety-net index that stops one ambulance
     // from being on two active bookings, if the locking logic ever let that through.
     logger.warn('Unique constraint violation', { err, requestId });
-    sendError(res, 409, 'CONFLICT', 'The request conflicts with the current state. Please refresh and retry.');
+    sendError(res, StatusCodes.CONFLICT, 'CONFLICT', 'The request conflicts with the current state. Please refresh and retry.');
     return;
   }
   if (pgCode === '55P03') {
     // lock_timeout hit: another request held the row lock too long.
     logger.warn('Lock timeout', { err, requestId });
-    sendError(res, 503, 'SERVICE_BUSY', 'The system is busy, please retry.');
+    sendError(res, StatusCodes.SERVICE_UNAVAILABLE, 'SERVICE_BUSY', 'The system is busy, please retry.');
     return;
   }
 
   logger.error('Unhandled error', { err, requestId });
-  sendError(res, 500, 'INTERNAL_ERROR', 'Something went wrong. Please try again.');
+  sendError(res, StatusCodes.INTERNAL_SERVER_ERROR, 'INTERNAL_ERROR', 'Something went wrong. Please try again.');
 }

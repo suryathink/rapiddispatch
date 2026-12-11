@@ -1,3 +1,4 @@
+import { StatusCodes } from 'http-status-codes';
 import type { Request, Response } from 'express';
 import { allowedTransitions } from '../domain/statusTransitions';
 import type { BookingWithAmbulance } from '../domain/types';
@@ -38,7 +39,7 @@ export function toBookingResponse(booking: BookingWithAmbulance) {
 export async function createBooking(req: Request, res: Response): Promise<void> {
   const input = validate(createBookingSchema, req.body);
   const booking = await bookingsService.createBooking(input);
-  res.status(201).location(`/api/bookings/${booking.id}`).json(toBookingResponse(booking));
+  res.status(StatusCodes.CREATED).location(`/api/bookings/${booking.id}`).json(toBookingResponse(booking));
 }
 
 export async function listBookings(req: Request, res: Response): Promise<void> {

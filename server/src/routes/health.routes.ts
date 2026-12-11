@@ -1,3 +1,4 @@
+import { StatusCodes } from 'http-status-codes';
 import { Router } from 'express';
 import { pool } from '../db/pool';
 
@@ -9,6 +10,6 @@ healthRouter.get('/health', async (_req, res) => {
     await pool.query('SELECT 1');
     res.json({ status: 'ok', db: 'up' });
   } catch {
-    res.status(503).json({ status: 'degraded', db: 'down' });
+    res.status(StatusCodes.SERVICE_UNAVAILABLE).json({ status: 'degraded', db: 'down' });
   }
 });
