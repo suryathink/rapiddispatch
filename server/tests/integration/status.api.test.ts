@@ -1,7 +1,7 @@
 import request from 'supertest';
-import { createApp } from '../../src/app';
-import { pool } from '../../src/db/pool';
-import type { BookingStatus } from '../../src/domain/types';
+import { createApp } from '@/app';
+import { pool } from '@/db/pool';
+import type { BookingStatus } from '@/domain/types';
 import { closeDb, createAmbulance, createBookingRow, prepareTestDb, resetDb } from '../helpers/testDb';
 
 const app = createApp();

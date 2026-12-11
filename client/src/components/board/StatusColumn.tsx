@@ -1,5 +1,5 @@
-import { STATUS_LABELS } from '../../lib/constants';
-import type { Booking, BookingStatus } from '../../types';
+import { STATUS_LABELS } from '@/lib/constants';
+import type { Booking, BookingStatus } from '@/types';
 import { BookingCard } from './BookingCard';
 import styles from './StatusColumn.module.scss';
 

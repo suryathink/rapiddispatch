@@ -1,4 +1,4 @@
-import type { QueueMessage } from '../domain/events';
+import type { QueueMessage } from '@/domain/events';
 
 // The rest of the app only sees these interfaces, so the queue can be swapped
 // (SQS in Docker/production, in-memory in tests) without touching business code.

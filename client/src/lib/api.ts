@@ -1,4 +1,4 @@
-import type { Ambulance, Booking, BookingPage, BookingStatus, CreateBookingInput, FieldIssue } from '../types';
+import type { Ambulance, Booking, BookingPage, BookingStatus, CreateBookingInput, FieldIssue } from '@/types';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api';
 

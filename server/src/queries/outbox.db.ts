@@ -1,5 +1,5 @@
-import type { Db } from '../db/pool';
-import type { BookingEventPayload, EventType } from '../domain/events';
+import type { Db } from '@/db/pool';
+import type { BookingEventPayload, EventType } from '@/domain/events';
 
 export type OutboxEvent = {
   id: string;

@@ -1,8 +1,8 @@
-import { PRIORITY_LABELS } from '../../lib/constants';
-import { maskPhone, timeAgo } from '../../lib/format';
-import type { Booking } from '../../types';
-import { BookingActions } from '../bookings/BookingActions';
-import { Badge } from '../ui/Badge';
+import { PRIORITY_LABELS } from '@/lib/constants';
+import { maskPhone, timeAgo } from '@/lib/format';
+import type { Booking } from '@/types';
+import { BookingActions } from '@/components/bookings/BookingActions';
+import { Badge } from '@/components/ui/Badge';
 import styles from './BookingCard.module.scss';
 
 type Props = {

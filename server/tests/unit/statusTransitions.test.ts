@@ -3,8 +3,8 @@ import {
   canTransition,
   isTerminal,
   TRANSITIONS,
-} from '../../src/domain/statusTransitions';
-import { BOOKING_STATUSES, type BookingStatus } from '../../src/domain/types';
+} from '@/domain/statusTransitions';
+import { BOOKING_STATUSES, type BookingStatus } from '@/domain/types';
 
 // The happy path, written out independently of TRANSITIONS so a typo there is caught.
 const FORWARD_PATH: [BookingStatus, BookingStatus][] = [

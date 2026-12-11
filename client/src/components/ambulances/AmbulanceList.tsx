@@ -1,5 +1,5 @@
-import type { Ambulance, Booking } from '../../types';
-import { Badge } from '../ui/Badge';
+import type { Ambulance, Booking } from '@/types';
+import { Badge } from '@/components/ui/Badge';
 import styles from './AmbulanceList.module.scss';
 
 type Props = {

@@ -1,9 +1,9 @@
-import { withTransaction } from '../db/transaction';
-import type { QueueMessage } from '../domain/events';
-import { insertNotificationOnce } from '../queries/notifications.db';
-import type { QueueConsumer, ReceivedMessage } from '../queue';
-import { logger } from '../utils/logger';
-import { queueMessageSchema } from '../validation/queueMessage.schema';
+import { withTransaction } from '@/db/transaction';
+import type { QueueMessage } from '@/domain/events';
+import { insertNotificationOnce } from '@/queries/notifications.db';
+import type { QueueConsumer, ReceivedMessage } from '@/queue';
+import { logger } from '@/utils/logger';
+import { queueMessageSchema } from '@/validation/queueMessage.schema';
 
 /** '9876543210' → '98XXXXXX10'. Phone numbers are personal data and never logged in full. */
 export function maskPhone(phone: string): string {

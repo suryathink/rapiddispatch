@@ -1,6 +1,6 @@
-import { pool } from '../db/pool';
-import { BOOKING_STATUSES, type BookingStatus } from '../domain/types';
-import { averageMinutesToPickup, countBookingsByStatus } from '../queries/reports.db';
+import { pool } from '@/db/pool';
+import { BOOKING_STATUSES, type BookingStatus } from '@/domain/types';
+import { averageMinutesToPickup, countBookingsByStatus } from '@/queries/reports.db';
 
 export const REPORT_TIMEZONE = 'Asia/Kolkata';
 

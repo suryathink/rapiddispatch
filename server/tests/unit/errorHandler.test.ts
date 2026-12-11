@@ -1,8 +1,8 @@
 import express from 'express';
 import request from 'supertest';
-import { ConflictError, NotFoundError, ValidationError } from '../../src/domain/errors';
-import { errorHandler, notFoundHandler } from '../../src/middleware/errorHandler';
-import { requestLogger } from '../../src/middleware/requestLogger';
+import { ConflictError, NotFoundError, ValidationError } from '@/domain/errors';
+import { errorHandler, notFoundHandler } from '@/middleware/errorHandler';
+import { requestLogger } from '@/middleware/requestLogger';
 
 /** Builds a pg-style error: pg sets a SQLSTATE `code` on the Error object. */
 function pgError(code: string, message: string) {

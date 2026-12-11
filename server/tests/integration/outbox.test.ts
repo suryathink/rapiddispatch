@@ -1,10 +1,10 @@
 import request from 'supertest';
-import { createApp } from '../../src/app';
-import { pool } from '../../src/db/pool';
-import type { QueueMessage } from '../../src/domain/events';
-import { InMemoryQueue } from '../../src/queue/inMemory.queue';
-import type { QueuePublisher } from '../../src/queue';
-import { MAX_ATTEMPTS, relayOutboxBatch } from '../../src/workers/outboxRelay';
+import { createApp } from '@/app';
+import { pool } from '@/db/pool';
+import type { QueueMessage } from '@/domain/events';
+import { InMemoryQueue } from '@/queue/inMemory.queue';
+import type { QueuePublisher } from '@/queue';
+import { MAX_ATTEMPTS, relayOutboxBatch } from '@/workers/outboxRelay';
 import { closeDb, createAmbulance, createBookingRow, prepareTestDb, resetDb } from '../helpers/testDb';
 
 const app = createApp();

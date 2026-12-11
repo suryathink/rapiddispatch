@@ -1,6 +1,6 @@
 import { StatusCodes } from 'http-status-codes';
 import { Router } from 'express';
-import { pool } from '../db/pool';
+import { pool } from '@/db/pool';
 
 export const healthRouter = Router();
 

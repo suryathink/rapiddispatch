@@ -1,4 +1,4 @@
-import type { BookingStatus, LatLng, Priority } from '../types';
+import type { BookingStatus, LatLng, Priority } from '@/types';
 
 export const BOOKINGS_POLL_MS = 3000;
 export const AMBULANCES_POLL_MS = 5000;

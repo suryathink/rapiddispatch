@@ -1,8 +1,8 @@
 import type { Request, Response } from 'express';
-import type { AmbulanceWithBooking } from '../queries/ambulances.db';
-import * as ambulancesService from '../services/ambulances.service';
-import { listAmbulancesQuerySchema } from '../validation/ambulances.schema';
-import { validate } from '../validation/validate';
+import type { AmbulanceWithBooking } from '@/queries/ambulances.db';
+import * as ambulancesService from '@/services/ambulances.service';
+import { listAmbulancesQuerySchema } from '@/validation/ambulances.schema';
+import { validate } from '@/validation/validate';
 
 function toAmbulanceResponse(ambulance: AmbulanceWithBooking) {
   return {

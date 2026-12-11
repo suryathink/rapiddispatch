@@ -1,4 +1,4 @@
-import type { Db } from '../db/pool';
+import type { Db } from '@/db/pool';
 
 /**
  * Records that an event's notification is being sent. Returns false if this event was already

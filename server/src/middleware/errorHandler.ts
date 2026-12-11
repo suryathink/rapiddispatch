@@ -1,7 +1,7 @@
 import { StatusCodes } from 'http-status-codes';
 import type { NextFunction, Request, Response } from 'express';
-import { AppError, type ErrorCode, type FieldIssue } from '../domain/errors';
-import { logger } from '../utils/logger';
+import { AppError, type ErrorCode, type FieldIssue } from '@/domain/errors';
+import { logger } from '@/utils/logger';
 
 type ErrorBody = {
   error: { code: ErrorCode; message: string; details: FieldIssue[] };

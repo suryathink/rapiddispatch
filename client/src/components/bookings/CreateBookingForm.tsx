@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { ApiError, api } from '../../lib/api';
-import { HOSPITALS, PRIORITIES, PRIORITY_LABELS, randomHyderabadLocation } from '../../lib/constants';
-import type { Priority } from '../../types';
-import { Button } from '../ui/Button';
-import { useToast } from '../ui/toastContext';
+import { ApiError, api } from '@/lib/api';
+import { HOSPITALS, PRIORITIES, PRIORITY_LABELS, randomHyderabadLocation } from '@/lib/constants';
+import type { Priority } from '@/types';
+import { Button } from '@/components/ui/Button';
+import { useToast } from '@/components/ui/toastContext';
 import styles from './CreateBookingForm.module.scss';
 
 type FormState = {

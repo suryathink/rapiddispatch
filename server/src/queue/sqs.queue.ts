@@ -4,7 +4,7 @@ import {
   SendMessageCommand,
   SQSClient,
 } from '@aws-sdk/client-sqs';
-import type { QueueMessage } from '../domain/events';
+import type { QueueMessage } from '@/domain/events';
 import type { Queue, ReceivedMessage } from './queue.interface';
 
 /**

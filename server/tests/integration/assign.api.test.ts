@@ -1,6 +1,6 @@
 import request from 'supertest';
-import { createApp } from '../../src/app';
-import { pool } from '../../src/db/pool';
+import { createApp } from '@/app';
+import { pool } from '@/db/pool';
 import { closeDb, createAmbulance, createBookingRow, prepareTestDb, resetDb } from '../helpers/testDb';
 
 const app = createApp();

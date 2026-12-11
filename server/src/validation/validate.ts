@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { ValidationError, type FieldIssue } from '../domain/errors';
+import { ValidationError, type FieldIssue } from '@/domain/errors';
 
 /**
  * Parses untrusted input (req.body, req.query or req.params) with a zod schema.

@@ -1,17 +1,17 @@
 import { StatusCodes } from 'http-status-codes';
 import type { Request, Response } from 'express';
-import { allowedTransitions } from '../domain/statusTransitions';
-import type { BookingWithAmbulance } from '../domain/types';
-import * as assignmentService from '../services/assignment.service';
-import * as bookingsService from '../services/bookings.service';
-import * as statusService from '../services/status.service';
+import { allowedTransitions } from '@/domain/statusTransitions';
+import type { BookingWithAmbulance } from '@/domain/types';
+import * as assignmentService from '@/services/assignment.service';
+import * as bookingsService from '@/services/bookings.service';
+import * as statusService from '@/services/status.service';
 import {
   bookingIdParamsSchema,
   createBookingSchema,
   listBookingsQuerySchema,
   updateStatusSchema,
-} from '../validation/bookings.schema';
-import { validate } from '../validation/validate';
+} from '@/validation/bookings.schema';
+import { validate } from '@/validation/validate';
 
 // Controllers only deal with HTTP: validate input, call a service, shape the response.
 

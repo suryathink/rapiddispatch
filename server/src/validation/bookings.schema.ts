@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BOOKING_STATUSES, PRIORITIES } from '../domain/types';
+import { BOOKING_STATUSES, PRIORITIES } from '@/domain/types';
 
 // RapidDispatch serves one city. Pickups outside this box are almost certainly typos
 // (e.g. swapped lat/lng), so they are rejected instead of dispatching across the country.

@@ -1,8 +1,8 @@
 import request from 'supertest';
-import { createApp } from '../../src/app';
-import { pool } from '../../src/db/pool';
-import type { BookingStatus } from '../../src/domain/types';
-import { todayInIst } from '../../src/services/reports.service';
+import { createApp } from '@/app';
+import { pool } from '@/db/pool';
+import type { BookingStatus } from '@/domain/types';
+import { todayInIst } from '@/services/reports.service';
 import { closeDb, createAmbulance, createBookingRow, prepareTestDb, resetDb } from '../helpers/testDb';
 
 const app = createApp();

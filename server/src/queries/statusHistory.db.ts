@@ -1,5 +1,5 @@
-import type { Db } from '../db/pool';
-import type { BookingStatus, StatusHistoryEntry } from '../domain/types';
+import type { Db } from '@/db/pool';
+import type { BookingStatus, StatusHistoryEntry } from '@/domain/types';
 
 type HistoryRow = {
   from_status: BookingStatus | null;

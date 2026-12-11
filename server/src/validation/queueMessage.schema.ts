@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { EVENT_TYPES } from '../domain/events';
-import { AMBULANCE_TYPES } from '../domain/types';
+import { EVENT_TYPES } from '@/domain/events';
+import { AMBULANCE_TYPES } from '@/domain/types';
 
 /**
  * Shape of a message read from the queue. The consumer validates every message: a queue can

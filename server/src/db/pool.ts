@@ -1,6 +1,6 @@
 import { Pool, type PoolClient } from 'pg';
-import { env } from '../config/env';
-import { logger } from '../utils/logger';
+import { env } from '@/config/env';
+import { logger } from '@/utils/logger';
 
 export const pool = new Pool({
   connectionString: env.DATABASE_URL,

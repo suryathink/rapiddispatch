@@ -1,4 +1,4 @@
-import { etaMinutes } from '../../src/domain/distance';
+import { etaMinutes } from '@/domain/distance';
 
 describe('etaMinutes (30 km/h average city speed)', () => {
   it.each([

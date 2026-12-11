@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { createApp } from '../../src/app';
-import { pool } from '../../src/db/pool';
-import type { QueueMessage } from '../../src/domain/events';
-import { InMemoryQueue } from '../../src/queue/inMemory.queue';
-import { logger } from '../../src/utils/logger';
-import { buildSmsText, maskPhone, processMessage } from '../../src/workers/notificationConsumer';
-import { relayOutboxBatch } from '../../src/workers/outboxRelay';
+import { createApp } from '@/app';
+import { pool } from '@/db/pool';
+import type { QueueMessage } from '@/domain/events';
+import { InMemoryQueue } from '@/queue/inMemory.queue';
+import { logger } from '@/utils/logger';
+import { buildSmsText, maskPhone, processMessage } from '@/workers/notificationConsumer';
+import { relayOutboxBatch } from '@/workers/outboxRelay';
 import { closeDb, createAmbulance, createBookingRow, prepareTestDb, resetDb } from '../helpers/testDb';
 
 beforeAll(prepareTestDb);

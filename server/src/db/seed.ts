@@ -1,6 +1,6 @@
 import type { Pool } from 'pg';
 import { pool } from './pool';
-import { logger } from '../utils/logger';
+import { logger } from '@/utils/logger';
 
 type SeedAmbulance = {
   vehicleNumber: string;

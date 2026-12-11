@@ -1,5 +1,5 @@
-import type { Db } from '../db/pool';
-import type { Ambulance, AmbulanceStatus, AmbulanceType, Priority } from '../domain/types';
+import type { Db } from '@/db/pool';
+import type { Ambulance, AmbulanceStatus, AmbulanceType, Priority } from '@/domain/types';
 
 type AmbulanceRow = {
   id: string;

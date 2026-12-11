@@ -1,11 +1,11 @@
-import { ValidationError } from '../../src/domain/errors';
+import { ValidationError } from '@/domain/errors';
 import {
   bookingIdParamsSchema,
   createBookingSchema,
   listBookingsQuerySchema,
   updateStatusSchema,
-} from '../../src/validation/bookings.schema';
-import { validate } from '../../src/validation/validate';
+} from '@/validation/bookings.schema';
+import { validate } from '@/validation/validate';
 
 const validBooking = {
   patientName: 'Ravi Kumar',

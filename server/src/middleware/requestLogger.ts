@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
-import { logger } from '../utils/logger';
+import { logger } from '@/utils/logger';
 
 /**
  * Gives every request an id (echoed in the X-Request-Id header and stored in res.locals)

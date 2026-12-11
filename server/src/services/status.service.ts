@@ -1,13 +1,13 @@
-import { setLockTimeout } from '../db/locks';
-import { withTransaction } from '../db/transaction';
-import { ConflictError, NotFoundError } from '../domain/errors';
-import { buildBookingEventPayload } from '../domain/events';
-import { allowedTransitions, canTransition, isTerminal } from '../domain/statusTransitions';
-import type { BookingStatus, BookingWithAmbulance } from '../domain/types';
-import { markAmbulanceAvailable } from '../queries/ambulances.db';
-import { findBookingById, findBookingByIdForUpdate, setBookingStatus } from '../queries/bookings.db';
-import { insertOutboxEvent } from '../queries/outbox.db';
-import { insertStatusHistory } from '../queries/statusHistory.db';
+import { setLockTimeout } from '@/db/locks';
+import { withTransaction } from '@/db/transaction';
+import { ConflictError, NotFoundError } from '@/domain/errors';
+import { buildBookingEventPayload } from '@/domain/events';
+import { allowedTransitions, canTransition, isTerminal } from '@/domain/statusTransitions';
+import type { BookingStatus, BookingWithAmbulance } from '@/domain/types';
+import { markAmbulanceAvailable } from '@/queries/ambulances.db';
+import { findBookingById, findBookingByIdForUpdate, setBookingStatus } from '@/queries/bookings.db';
+import { insertOutboxEvent } from '@/queries/outbox.db';
+import { insertStatusHistory } from '@/queries/statusHistory.db';
 
 /**
  * Moves a booking to its next status, in ONE transaction:

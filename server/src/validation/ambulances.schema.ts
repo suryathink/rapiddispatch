@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AMBULANCE_STATUSES } from '../domain/types';
+import { AMBULANCE_STATUSES } from '@/domain/types';
 
 /** GET /ambulances query. status is optional; without it every ambulance is returned. */
 export const listAmbulancesQuerySchema = z.object({

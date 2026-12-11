@@ -1,7 +1,7 @@
 import { Client } from 'pg';
-import { pool } from '../../src/db/pool';
-import { runMigrations } from '../../src/db/migrate';
-import type { AmbulanceType, BookingStatus, Priority } from '../../src/domain/types';
+import { pool } from '@/db/pool';
+import { runMigrations } from '@/db/migrate';
+import type { AmbulanceType, BookingStatus, Priority } from '@/domain/types';
 
 /** Guard: helpers below wipe tables, so they only ever run against a *_test database. */
 function testDatabaseName(): string {

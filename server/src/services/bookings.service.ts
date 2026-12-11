@@ -1,11 +1,11 @@
-import { pool } from '../db/pool';
-import { withTransaction } from '../db/transaction';
-import { NotFoundError } from '../domain/errors';
-import { TERMINAL_STATUSES } from '../domain/statusTransitions';
-import { BOOKING_STATUSES, type BookingStatus, type BookingWithAmbulance, type StatusHistoryEntry } from '../domain/types';
-import { countBookings, findBookingById, insertBooking, listBookings } from '../queries/bookings.db';
-import { insertStatusHistory, listStatusHistory } from '../queries/statusHistory.db';
-import type { CreateBookingInput, ListBookingsQuery } from '../validation/bookings.schema';
+import { pool } from '@/db/pool';
+import { withTransaction } from '@/db/transaction';
+import { NotFoundError } from '@/domain/errors';
+import { TERMINAL_STATUSES } from '@/domain/statusTransitions';
+import { BOOKING_STATUSES, type BookingStatus, type BookingWithAmbulance, type StatusHistoryEntry } from '@/domain/types';
+import { countBookings, findBookingById, insertBooking, listBookings } from '@/queries/bookings.db';
+import { insertStatusHistory, listStatusHistory } from '@/queries/statusHistory.db';
+import type { CreateBookingInput, ListBookingsQuery } from '@/validation/bookings.schema';
 
 /** Statuses shown on the dispatcher board: everything that is not finished. */
 const ACTIVE_STATUSES: BookingStatus[] = BOOKING_STATUSES.filter((s) => !TERMINAL_STATUSES.includes(s));

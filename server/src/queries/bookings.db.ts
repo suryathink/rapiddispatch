@@ -1,5 +1,5 @@
-import type { Db } from '../db/pool';
-import type { BookingStatus, BookingWithAmbulance, Priority } from '../domain/types';
+import type { Db } from '@/db/pool';
+import type { BookingStatus, BookingWithAmbulance, Priority } from '@/domain/types';
 
 // Only SQL lives in this file. Every function takes the db/client as its first argument,
 // so a service can run several of them inside one transaction.

@@ -1,5 +1,5 @@
-import type { Db } from '../db/pool';
-import type { BookingStatus } from '../domain/types';
+import type { Db } from '@/db/pool';
+import type { BookingStatus } from '@/domain/types';
 
 // The service operates in Hyderabad, so a "day" is a calendar day in IST, not UTC.
 // `'2026-12-11'::timestamp AT TIME ZONE 'Asia/Kolkata'` is the instant midnight IST begins;

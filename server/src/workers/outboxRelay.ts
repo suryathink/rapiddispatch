@@ -1,8 +1,8 @@
-import { withTransaction } from '../db/transaction';
-import type { QueueMessage } from '../domain/events';
-import { claimPendingEvents, markEventAttemptFailed, markEventPublished } from '../queries/outbox.db';
-import type { QueuePublisher } from '../queue';
-import { logger } from '../utils/logger';
+import { withTransaction } from '@/db/transaction';
+import type { QueueMessage } from '@/domain/events';
+import { claimPendingEvents, markEventAttemptFailed, markEventPublished } from '@/queries/outbox.db';
+import type { QueuePublisher } from '@/queue';
+import { logger } from '@/utils/logger';
 
 /**
  * Outbox relay: moves events from the outbox_events table to the queue.
