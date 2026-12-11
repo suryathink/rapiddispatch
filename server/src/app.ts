@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import { env } from './config/env';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
+import { ambulancesRouter } from './routes/ambulances.routes';
 import { bookingsRouter } from './routes/bookings.routes';
 import { healthRouter } from './routes/health.routes';
 
@@ -17,6 +18,7 @@ export function createApp() {
 
   app.use('/api', healthRouter);
   app.use('/api', bookingsRouter);
+  app.use('/api', ambulancesRouter);
 
   // Must come after all routes.
   app.use(notFoundHandler);
