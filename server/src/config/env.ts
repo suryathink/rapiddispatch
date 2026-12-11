@@ -13,7 +13,7 @@ const envSchema = z
     // Only set locally (LocalStack). In production the SDK talks to real SQS.
     AWS_ENDPOINT_URL: z.url().optional(),
     SQS_QUEUE_URL: z.url().optional(),
-    CORS_ORIGIN: z.string().default('http://localhost:5173'),
+    CORS_ORIGIN: z.string().default('http://localhost:5174'),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })
   .refine((env) => env.QUEUE_DRIVER !== 'sqs' || env.SQS_QUEUE_URL, {

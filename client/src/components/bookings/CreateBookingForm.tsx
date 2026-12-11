@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/toastContext';
 import { ApiError, api } from '@/lib/api';
 import { HOSPITALS, PRIORITIES, PRIORITY_LABELS, randomHyderabadLocation } from '@/lib/constants';
+import { PHONE_LENGTH, phoneDigits, phoneFromPaste } from '@/lib/format';
 import type { Priority } from '@/types';
 
 import styles from './CreateBookingForm.module.scss';
@@ -130,7 +131,13 @@ export function CreateBookingForm({ onCreated }: Props) {
         <input
           {...fieldProps('phone')}
           value={form.phone}
-          onChange={(e) => update('phone', e.target.value)}
+          // Digits only, max 10: typing an 11th digit or a letter does nothing.
+          onChange={(e) => update('phone', phoneDigits(e.target.value))}
+          onPaste={(e) => {
+            e.preventDefault();
+            update('phone', phoneFromPaste(e.clipboardData.getData('text')));
+          }}
+          maxLength={PHONE_LENGTH}
           inputMode="numeric"
           placeholder="10 digit mobile"
           autoComplete="off"
