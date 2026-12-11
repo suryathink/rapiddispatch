@@ -1,0 +1,25 @@
+@use '../../styles/tokens' as *;
+@use '../../styles/mixins' as *;
+
+.badge {
+  @include color-by(tone, $priority-colors);
+  @include color-by(tone, $ambulance-type-colors);
+
+  --accent: #{$muted};
+
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+
+  // Critical is the one badge that should shout.
+  &[data-tone='critical'] {
+    background: var(--accent);
+    color: #fff;
+  }
+}

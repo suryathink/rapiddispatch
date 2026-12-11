@@ -1,0 +1,94 @@
+@use '../../styles/tokens' as *;
+@use '../../styles/mixins' as *;
+
+.card {
+  @include panel;
+  @include color-by(priority, $priority-colors);
+
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-left: 4px solid var(--accent);
+
+  // Critical cards stand out: red border all round and a red tint.
+  &[data-priority='critical'] {
+    border-color: map-get($priority-colors, critical);
+    background: tint(map-get($priority-colors, critical), 5%);
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.time {
+  font-size: 0.75rem;
+  color: $muted;
+}
+
+.name {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.phone {
+  font-family: $font-mono;
+  font-size: 0.8rem;
+  color: $ink-soft;
+}
+
+.details {
+  display: grid;
+  gap: 2px;
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+
+  div {
+    display: flex;
+    gap: 6px;
+  }
+
+  dt {
+    flex-shrink: 0;
+    width: 44px;
+    color: $muted;
+  }
+
+  dd {
+    margin: 0;
+    color: $ink;
+  }
+}
+
+.coords {
+  font-family: $font-mono;
+  font-size: 0.78rem;
+}
+
+.ambulance {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 6px 8px;
+  border-radius: $radius-sm;
+  background: $canvas;
+}
+
+.vehicle {
+  font-family: $font-mono;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.eta {
+  margin-left: auto;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: map-get($status-colors, assigned);
+}

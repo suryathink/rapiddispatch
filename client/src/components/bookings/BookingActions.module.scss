@@ -1,0 +1,14 @@
+@use '../../styles/tokens' as *;
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid $border;
+}
+
+.cancel {
+  margin-left: auto;
+}

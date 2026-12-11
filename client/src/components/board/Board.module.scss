@@ -1,0 +1,8 @@
+.board {
+  display: grid;
+  // 5 × 220px fits next to the sidebar on a 1440px+ screen; narrower screens scroll sideways.
+  grid-template-columns: repeat(5, minmax(220px, 1fr));
+  gap: 12px;
+  align-items: start;
+  min-height: 100%;
+}

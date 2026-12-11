@@ -1,0 +1,31 @@
+@use 'tokens' as *;
+
+@mixin focus-ring($color: #2563eb) {
+  outline: 2px solid $color;
+  outline-offset: 2px;
+}
+
+@mixin panel {
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: $radius;
+  box-shadow: $shadow-card;
+}
+
+@mixin section-title {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: $ink-soft;
+}
+
+// Generates `&[data-<attr>='<key>'] { <property>: <color> }` for every entry of a colour map.
+@mixin color-by($attr, $map, $property: --accent) {
+  @each $key, $color in $map {
+    &[data-#{$attr}='#{$key}'] {
+      #{$property}: #{$color};
+    }
+  }
+}

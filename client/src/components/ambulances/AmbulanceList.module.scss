@@ -1,0 +1,86 @@
+@use '../../styles/tokens' as *;
+@use '../../styles/mixins' as *;
+
+.panel {
+  @include panel;
+
+  padding: 16px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+
+  h2 {
+    @include section-title;
+  }
+}
+
+.counts {
+  display: flex;
+  gap: 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+
+  [data-status='available'] {
+    color: $success;
+  }
+
+  [data-status='busy'] {
+    color: $muted;
+  }
+}
+
+.message {
+  font-size: 0.85rem;
+  color: $muted;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  font-size: 0.85rem;
+
+  & + & {
+    border-top: 1px solid $border;
+  }
+
+  &[data-status='busy'] {
+    color: $muted;
+  }
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: $border-strong;
+
+  [data-status='available'] > & {
+    background: $success;
+  }
+}
+
+.vehicle {
+  font-family: $font-mono;
+  font-weight: 600;
+}
+
+.state {
+  margin-left: auto;
+  overflow: hidden;
+  max-width: 130px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.8rem;
+}

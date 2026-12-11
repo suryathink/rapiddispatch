@@ -68,5 +68,15 @@ services:
     environment: *server-env
     depends_on: *server-depends-on
 
+  client:
+    build: ./client
+    environment:
+      # Read by the browser, so it points at the API port published on the host.
+      VITE_API_URL: http://localhost:4000/api
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+
 volumes:
   pgdata:

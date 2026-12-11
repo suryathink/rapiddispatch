@@ -1,0 +1,55 @@
+// Design tokens shared by every component stylesheet (`@use '../../styles/tokens' as *;`).
+@use 'sass:color';
+
+// Neutrals
+$ink: #0f172a;
+$ink-soft: #475569;
+$muted: #64748b;
+$border: #e2e8f0;
+$border-strong: #cbd5e1;
+$surface: #ffffff;
+$canvas: #f1f5f9;
+
+// Brand: emergency red
+$brand: #dc2626;
+$brand-dark: #b91c1c;
+
+$success: #16a34a;
+$danger: #dc2626;
+
+// One colour per board column, in trip order.
+$status-colors: (
+  requested: #d97706,
+  assigned: #2563eb,
+  en_route: #7c3aed,
+  at_pickup: #0d9488,
+  to_hospital: #16a34a,
+);
+
+$priority-colors: (
+  critical: #dc2626,
+  urgent: #ea580c,
+  normal: #64748b,
+);
+
+$ambulance-type-colors: (
+  ALS: #7c3aed,
+  BLS: #0284c7,
+);
+
+// A pale background version of a colour, for tinted surfaces.
+@function tint($color, $amount: 10%) {
+  @return color.mix($color, #fff, $amount);
+}
+
+$radius: 10px;
+$radius-sm: 6px;
+$shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.08);
+$shadow-raised: 0 10px 25px -5px rgba(15, 23, 42, 0.15), 0 4px 10px -4px rgba(15, 23, 42, 0.1);
+
+$font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+$font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+$header-height: 64px;
+$sidebar-width: 360px;
+$breakpoint-stack: 1100px;

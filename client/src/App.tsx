@@ -1,122 +1,54 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.scss'
+import { useCallback } from 'react';
+import { AmbulanceList } from './components/ambulances/AmbulanceList';
+import { Board } from './components/board/Board';
+import { CreateBookingForm } from './components/bookings/CreateBookingForm';
+import { Header } from './components/layout/Header';
+import { useAmbulances } from './hooks/useAmbulances';
+import { useBookings } from './hooks/useBookings';
+import styles from './App.module.scss';
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const bookings = useBookings();
+  const ambulances = useAmbulances();
+  const { refetch: refetchBookings } = bookings;
+  const { refetch: refetchAmbulances } = ambulances;
+
+  // After any change, refresh both right away instead of waiting for the next poll.
+  const refreshAll = useCallback(() => {
+    refetchBookings();
+    refetchAmbulances();
+  }, [refetchBookings, refetchAmbulances]);
+
+  const activeBookings = bookings.data ?? [];
+  const criticalWaiting = activeBookings.filter((b) => b.priority === 'critical' && b.status === 'requested').length;
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className={styles.app}>
+      <Header
+        activeCount={activeBookings.length}
+        criticalWaiting={criticalWaiting}
+        lastUpdated={bookings.lastUpdated}
+        connectionError={bookings.error}
+      />
 
-      <div className="ticks"></div>
+      <main className={styles.main}>
+        <section className={styles.boardArea} aria-label="Active bookings">
+          {bookings.isLoading ? (
+            <p className={styles.status}>Loading bookings…</p>
+          ) : bookings.error && !bookings.data ? (
+            <p className={styles.status} role="alert">
+              Could not load bookings: {bookings.error.message}
+            </p>
+          ) : (
+            <Board bookings={activeBookings} onChanged={refreshAll} />
+          )}
+        </section>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        <aside className={styles.sidebar}>
+          <CreateBookingForm onCreated={refreshAll} />
+          <AmbulanceList ambulances={ambulances.data} bookings={activeBookings} error={ambulances.error} />
+        </aside>
+      </main>
+    </div>
+  );
 }
-
-export default App

@@ -1,0 +1,123 @@
+@use '../../styles/tokens' as *;
+@use '../../styles/mixins' as *;
+
+.form {
+  @include panel;
+
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.title {
+  @include section-title;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+
+  label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: $ink-soft;
+  }
+
+  input {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid $border-strong;
+    border-radius: $radius-sm;
+    background: $surface;
+
+    &:focus-visible {
+      @include focus-ring;
+      outline-offset: 0;
+    }
+
+    &[aria-invalid] {
+      border-color: $danger;
+      background: tint($danger, 4%);
+    }
+  }
+}
+
+.error {
+  font-size: 0.75rem;
+  color: $danger;
+}
+
+.location,
+.priority {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+
+  legend {
+    margin-bottom: 6px;
+    padding: 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: $ink-soft;
+  }
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.random {
+  margin-top: 6px;
+}
+
+// Priority as a segmented control built from real radio inputs (keyboard and screen reader friendly).
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid $border-strong;
+  border-radius: $radius-sm;
+  overflow: hidden;
+
+  label {
+    @include color-by(priority, $priority-colors);
+
+    position: relative;
+    padding: 7px 0;
+    text-align: center;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: $ink-soft;
+    cursor: pointer;
+
+    & + label {
+      border-left: 1px solid $border-strong;
+    }
+
+    &[data-checked] {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    &:has(input:focus-visible) {
+      @include focus-ring;
+      outline-offset: -2px;
+    }
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.submit {
+  width: 100%;
+  margin-top: 4px;
+}
