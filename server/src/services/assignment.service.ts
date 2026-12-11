@@ -1,8 +1,8 @@
 import { setLockTimeout } from '@/db/locks';
 import { withTransaction } from '@/db/transaction';
 import { etaMinutes } from '@/domain/distance';
-import { buildBookingEventPayload } from '@/domain/events';
 import { ConflictError, NotFoundError } from '@/domain/errors';
+import { buildBookingEventPayload } from '@/domain/events';
 import type { BookingWithAmbulance } from '@/domain/types';
 import { findBestAvailableAmbulanceForUpdate, markAmbulanceBusy } from '@/queries/ambulances.db';
 import { findBookingById, findBookingByIdForUpdate, setBookingAssigned } from '@/queries/bookings.db';

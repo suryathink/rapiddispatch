@@ -1,4 +1,5 @@
 import log4js from 'log4js';
+
 import { env } from '@/config/env';
 
 // Logging with log4js. Calls follow the log4js style: message first, then an optional context object:

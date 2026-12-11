@@ -1,9 +1,4 @@
-import {
-  allowedTransitions,
-  canTransition,
-  isTerminal,
-  TRANSITIONS,
-} from '@/domain/statusTransitions';
+import { TRANSITIONS, allowedTransitions, canTransition, isTerminal } from '@/domain/statusTransitions';
 import { BOOKING_STATUSES, type BookingStatus } from '@/domain/types';
 
 // The happy path, written out independently of TRANSITIONS so a typo there is caught.

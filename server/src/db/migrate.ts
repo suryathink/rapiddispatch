@@ -1,8 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
+
 import type { Pool } from 'pg';
-import { pool } from './pool';
+
 import { logger } from '@/utils/logger';
+
+import { pool } from './pool';
 
 const MIGRATIONS_DIR = path.join(__dirname, 'migrations');
 

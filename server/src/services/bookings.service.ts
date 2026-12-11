@@ -2,7 +2,12 @@ import { pool } from '@/db/pool';
 import { withTransaction } from '@/db/transaction';
 import { NotFoundError } from '@/domain/errors';
 import { TERMINAL_STATUSES } from '@/domain/statusTransitions';
-import { BOOKING_STATUSES, type BookingStatus, type BookingWithAmbulance, type StatusHistoryEntry } from '@/domain/types';
+import {
+  BOOKING_STATUSES,
+  type BookingStatus,
+  type BookingWithAmbulance,
+  type StatusHistoryEntry,
+} from '@/domain/types';
 import { countBookings, findBookingById, insertBooking, listBookings } from '@/queries/bookings.db';
 import { insertStatusHistory, listStatusHistory } from '@/queries/statusHistory.db';
 import type { CreateBookingInput, ListBookingsQuery } from '@/validation/bookings.schema';

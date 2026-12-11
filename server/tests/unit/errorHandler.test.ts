@@ -1,5 +1,6 @@
 import express from 'express';
 import request from 'supertest';
+
 import { ConflictError, NotFoundError, ValidationError } from '@/domain/errors';
 import { errorHandler, notFoundHandler } from '@/middleware/errorHandler';
 import { requestLogger } from '@/middleware/requestLogger';
@@ -85,11 +86,17 @@ describe('errorHandler', () => {
   it('returns 400 for a malformed JSON body', async () => {
     const res = await request(app).post('/echo').set('Content-Type', 'application/json').send('{"name": ');
     expect(res.status).toBe(400);
-    expect(res.body.error).toEqual({ code: 'VALIDATION_ERROR', message: 'Request body is not valid JSON', details: [] });
+    expect(res.body.error).toEqual({
+      code: 'VALIDATION_ERROR',
+      message: 'Request body is not valid JSON',
+      details: [],
+    });
   });
 
   it('returns 413 for an oversized body', async () => {
-    const res = await request(app).post('/echo').send({ text: 'x'.repeat(2000) });
+    const res = await request(app)
+      .post('/echo')
+      .send({ text: 'x'.repeat(2000) });
     expect(res.status).toBe(413);
     expect(res.body.error.code).toBe('PAYLOAD_TOO_LARGE');
   });

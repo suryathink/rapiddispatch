@@ -50,7 +50,10 @@ export class NotFoundError extends AppError {
 export class ConflictError extends AppError {
   constructor(
     message: string,
-    code: Extract<ErrorCode, 'CONFLICT' | 'INVALID_TRANSITION' | 'BOOKING_NOT_ASSIGNABLE' | 'NO_AMBULANCE_AVAILABLE'> = 'CONFLICT',
+    code: Extract<
+      ErrorCode,
+      'CONFLICT' | 'INVALID_TRANSITION' | 'BOOKING_NOT_ASSIGNABLE' | 'NO_AMBULANCE_AVAILABLE'
+    > = 'CONFLICT',
   ) {
     super(StatusCodes.CONFLICT, code, message);
   }

@@ -64,15 +64,13 @@ async function request<T>(
 
 export const api = {
   /** Everything on the board: all non-final bookings. */
-  listActiveBookings: (signal?: AbortSignal) =>
-    request<BookingPage>('/bookings?active=true&limit=100', { signal }),
+  listActiveBookings: (signal?: AbortSignal) => request<BookingPage>('/bookings?active=true&limit=100', { signal }),
 
   listAmbulances: (signal?: AbortSignal) => request<{ data: Ambulance[] }>('/ambulances', { signal }),
 
   createBooking: (input: CreateBookingInput) => request<Booking>('/bookings', { method: 'POST', body: input }),
 
-  assignAmbulance: (bookingId: string) =>
-    request<Booking>(`/bookings/${bookingId}/assign`, { method: 'POST' }),
+  assignAmbulance: (bookingId: string) => request<Booking>(`/bookings/${bookingId}/assign`, { method: 'POST' }),
 
   updateStatus: (bookingId: string, status: BookingStatus) =>
     request<Booking>(`/bookings/${bookingId}/status`, { method: 'PATCH', body: { status } }),

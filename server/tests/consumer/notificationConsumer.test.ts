@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
+
 import request from 'supertest';
+
 import { createApp } from '@/app';
 import { pool } from '@/db/pool';
 import type { QueueMessage } from '@/domain/events';
@@ -7,6 +9,7 @@ import { InMemoryQueue } from '@/queue/inMemory.queue';
 import { logger } from '@/utils/logger';
 import { buildSmsText, maskPhone, processMessage } from '@/workers/notificationConsumer';
 import { relayOutboxBatch } from '@/workers/outboxRelay';
+
 import { closeDb, createAmbulance, createBookingRow, prepareTestDb, resetDb } from '../helpers/testDb';
 
 beforeAll(prepareTestDb);
@@ -74,7 +77,9 @@ describe('processMessage', () => {
     expect(await drain(queue)).toEqual(['sent']);
 
     const { rows } = await pool.query('SELECT event_id, booking_id, message FROM notifications');
-    expect(rows).toEqual([{ event_id: event.eventId, booking_id: event.payload.bookingId, message: buildSmsText(event) }]);
+    expect(rows).toEqual([
+      { event_id: event.eventId, booking_id: event.payload.bookingId, message: buildSmsText(event) },
+    ]);
     const smsLog = info.mock.calls.find(([msg]) => msg === 'SMS sent');
     expect(smsLog?.[1]).toMatchObject({ to: '98XXXXXX10' });
     expect(JSON.stringify(info.mock.calls)).not.toContain('9876543210');
@@ -161,6 +166,8 @@ describe('end to end: assign → outbox → relay → queue → consumer', () =>
     const { rows } = await pool.query('SELECT booking_id, message FROM notifications');
     expect(rows).toHaveLength(1);
     expect(rows[0].booking_id).toBe(bookingId);
-    expect(rows[0].message).toMatch(/^Hi Arjun, ambulance TS09EA7777 \(BLS\) is on the way\. ETA ~\d+ min\. RapidDispatch$/);
+    expect(rows[0].message).toMatch(
+      /^Hi Arjun, ambulance TS09EA7777 \(BLS\) is on the way\. ETA ~\d+ min\. RapidDispatch$/,
+    );
   });
 });

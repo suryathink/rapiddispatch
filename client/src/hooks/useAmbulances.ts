@@ -1,7 +1,8 @@
 import { api } from '@/lib/api';
 import { AMBULANCES_POLL_MS } from '@/lib/constants';
 import type { Ambulance } from '@/types';
-import { usePolling, type PollingState } from './usePolling';
+
+import { type PollingState, usePolling } from './usePolling';
 
 const fetchAmbulances = async (signal: AbortSignal): Promise<Ambulance[]> => (await api.listAmbulances(signal)).data;
 

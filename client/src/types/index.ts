@@ -1,13 +1,7 @@
 // Mirrors the API's JSON shapes. Dates arrive as ISO strings.
 
 export type BookingStatus =
-  | 'requested'
-  | 'assigned'
-  | 'en_route'
-  | 'at_pickup'
-  | 'to_hospital'
-  | 'completed'
-  | 'cancelled';
+  'requested' | 'assigned' | 'en_route' | 'at_pickup' | 'to_hospital' | 'completed' | 'cancelled';
 
 export type Priority = 'critical' | 'urgent' | 'normal';
 export type AmbulanceType = 'ALS' | 'BLS';

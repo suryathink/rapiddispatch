@@ -1,10 +1,12 @@
 import request from 'supertest';
+
 import { createApp } from '@/app';
 import { pool } from '@/db/pool';
 import type { QueueMessage } from '@/domain/events';
-import { InMemoryQueue } from '@/queue/inMemory.queue';
 import type { QueuePublisher } from '@/queue';
+import { InMemoryQueue } from '@/queue/inMemory.queue';
 import { MAX_ATTEMPTS, relayOutboxBatch } from '@/workers/outboxRelay';
+
 import { closeDb, createAmbulance, createBookingRow, prepareTestDb, resetDb } from '../helpers/testDb';
 
 const app = createApp();
@@ -84,7 +86,11 @@ describe('relayOutboxBatch', () => {
 
     expect(queue.published.map((m) => m.payload.bookingId)).toEqual([first, second]);
     const message = queue.published[0]!;
-    expect(message).toMatchObject({ type: 'booking.assigned', eventId: expect.any(String), occurredAt: expect.any(String) });
+    expect(message).toMatchObject({
+      type: 'booking.assigned',
+      eventId: expect.any(String),
+      occurredAt: expect.any(String),
+    });
     const rows = await outboxRows();
     expect(rows.every((r) => r.status === 'published' && r.published_at !== null)).toBe(true);
   });

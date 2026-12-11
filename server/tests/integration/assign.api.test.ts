@@ -1,6 +1,8 @@
 import request from 'supertest';
+
 import { createApp } from '@/app';
 import { pool } from '@/db/pool';
+
 import { closeDb, createAmbulance, createBookingRow, prepareTestDb, resetDb } from '../helpers/testDb';
 
 const app = createApp();
@@ -61,7 +63,13 @@ describe('POST /api/bookings/:id/assign: which ambulance is chosen', () => {
   });
 
   it('picks the nearest of the preferred type and never a busy one', async () => {
-    await createAmbulance({ vehicleNumber: 'ALS-BUSY-NEAREST', type: 'ALS', status: 'busy', lat: 17.4436, lng: 78.3773 });
+    await createAmbulance({
+      vehicleNumber: 'ALS-BUSY-NEAREST',
+      type: 'ALS',
+      status: 'busy',
+      lat: 17.4436,
+      lng: 78.3773,
+    });
     await createAmbulance({ vehicleNumber: 'ALS-FAR', type: 'ALS', ...FAR });
     await createAmbulance({ vehicleNumber: 'ALS-NEAR', type: 'ALS', ...NEAR });
     const bookingId = await createBookingRow({ priority: 'critical', ...PICKUP });

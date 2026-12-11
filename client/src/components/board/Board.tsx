@@ -1,7 +1,8 @@
 import { BOARD_COLUMNS, PRIORITY_RANK } from '@/lib/constants';
 import type { Booking, BookingStatus } from '@/types';
-import { StatusColumn } from './StatusColumn';
+
 import styles from './Board.module.scss';
+import { StatusColumn } from './StatusColumn';
 
 type Props = {
   bookings: Booking[];

@@ -1,9 +1,11 @@
 import { useState } from 'react';
+
+import { Button } from '@/components/ui/Button';
+import { useToast } from '@/components/ui/toastContext';
 import { ApiError, api } from '@/lib/api';
 import { ACTION_LABELS } from '@/lib/constants';
 import type { Booking, BookingStatus } from '@/types';
-import { Button } from '@/components/ui/Button';
-import { useToast } from '@/components/ui/toastContext';
+
 import styles from './BookingActions.module.scss';
 
 type Props = {
@@ -23,7 +25,11 @@ export function BookingActions({ booking, onChanged }: Props) {
   const { notify } = useToast();
   const [pending, setPending] = useState<PendingAction>(null);
 
-  async function perform(action: PendingAction, request: () => Promise<Booking>, successMessage: (b: Booking) => string) {
+  async function perform(
+    action: PendingAction,
+    request: () => Promise<Booking>,
+    successMessage: (b: Booking) => string,
+  ) {
     setPending(action);
     try {
       const updated = await request();
@@ -41,7 +47,8 @@ export function BookingActions({ booking, onChanged }: Props) {
     void perform(
       'assign',
       () => api.assignAmbulance(booking.id),
-      (b) => `${b.ambulance?.vehicleNumber} (${b.ambulance?.type}) assigned to ${b.patientName}. ETA ~${b.etaMinutes} min.`,
+      (b) =>
+        `${b.ambulance?.vehicleNumber} (${b.ambulance?.type}) assigned to ${b.patientName}. ETA ~${b.etaMinutes} min.`,
     );
   }
 

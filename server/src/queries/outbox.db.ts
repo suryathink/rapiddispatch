@@ -19,7 +19,10 @@ type OutboxRow = {
 
 /** Called inside the business transaction, so the event exists if and only if the change commits. */
 export async function insertOutboxEvent(db: Db, eventType: EventType, payload: BookingEventPayload): Promise<void> {
-  await db.query(`INSERT INTO outbox_events (event_type, payload) VALUES ($1, $2)`, [eventType, JSON.stringify(payload)]);
+  await db.query(`INSERT INTO outbox_events (event_type, payload) VALUES ($1, $2)`, [
+    eventType,
+    JSON.stringify(payload),
+  ]);
 }
 
 /**

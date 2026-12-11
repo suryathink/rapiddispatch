@@ -1,10 +1,7 @@
-import {
-  DeleteMessageCommand,
-  ReceiveMessageCommand,
-  SendMessageCommand,
-  SQSClient,
-} from '@aws-sdk/client-sqs';
+import { DeleteMessageCommand, ReceiveMessageCommand, SQSClient, SendMessageCommand } from '@aws-sdk/client-sqs';
+
 import type { QueueMessage } from '@/domain/events';
+
 import type { Queue, ReceivedMessage } from './queue.interface';
 
 /**

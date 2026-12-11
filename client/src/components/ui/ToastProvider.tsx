@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ToastContext, type ToastKind } from './toastContext';
+import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
+
 import styles from './Toast.module.scss';
+import { ToastContext, type ToastKind } from './toastContext';
 
 type Toast = { id: number; kind: ToastKind; message: string };
 

@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
+
 import type { QueueMessage } from '@/domain/events';
+
 import type { Queue, ReceivedMessage } from './queue.interface';
 
 /**

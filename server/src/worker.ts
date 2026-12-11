@@ -1,9 +1,9 @@
+import { env } from './config/env';
 import { pool } from './db/pool';
 import { createQueue } from './queue';
+import { logger } from './utils/logger';
 import { startNotificationConsumer } from './workers/notificationConsumer';
 import { startOutboxRelay } from './workers/outboxRelay';
-import { env } from './config/env';
-import { logger } from './utils/logger';
 
 // Worker process: same codebase and image as the API, different entrypoint (node dist/worker.js).
 // Keeping it separate means slow queue work never competes with API requests, and each can be

@@ -23,7 +23,10 @@ export async function getDailySummary(date: string = todayInIst()): Promise<Dail
   const [counts, pickup] = await Promise.all([countBookingsByStatus(pool, date), averageMinutesToPickup(pool, date)]);
 
   // Every status is listed, with 0 when there were none, so clients can render a fixed table.
-  const byStatus = Object.fromEntries(BOOKING_STATUSES.map((s) => [s, counts.get(s) ?? 0])) as Record<BookingStatus, number>;
+  const byStatus = Object.fromEntries(BOOKING_STATUSES.map((s) => [s, counts.get(s) ?? 0])) as Record<
+    BookingStatus,
+    number
+  >;
   const totalBookings = Object.values(byStatus).reduce((sum, n) => sum + n, 0);
 
   return {

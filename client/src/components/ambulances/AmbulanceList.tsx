@@ -1,5 +1,6 @@
-import type { Ambulance, Booking } from '@/types';
 import { Badge } from '@/components/ui/Badge';
+import type { Ambulance, Booking } from '@/types';
+
 import styles from './AmbulanceList.module.scss';
 
 type Props = {
@@ -16,7 +17,8 @@ export function AmbulanceList({ ambulances, bookings, error }: Props) {
 
   // Available first so the dispatcher sees free capacity at a glance.
   const sorted = [...(ambulances ?? [])].sort(
-    (a, b) => Number(a.status === 'busy') - Number(b.status === 'busy') || a.vehicleNumber.localeCompare(b.vehicleNumber),
+    (a, b) =>
+      Number(a.status === 'busy') - Number(b.status === 'busy') || a.vehicleNumber.localeCompare(b.vehicleNumber),
   );
 
   return (

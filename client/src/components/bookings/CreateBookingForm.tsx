@@ -1,9 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { type FormEvent, useState } from 'react';
+
+import { Button } from '@/components/ui/Button';
+import { useToast } from '@/components/ui/toastContext';
 import { ApiError, api } from '@/lib/api';
 import { HOSPITALS, PRIORITIES, PRIORITY_LABELS, randomHyderabadLocation } from '@/lib/constants';
 import type { Priority } from '@/types';
-import { Button } from '@/components/ui/Button';
-import { useToast } from '@/components/ui/toastContext';
+
 import styles from './CreateBookingForm.module.scss';
 
 type FormState = {
@@ -141,12 +143,22 @@ export function CreateBookingForm({ onCreated }: Props) {
         <div className={styles.row}>
           <div className={styles.field}>
             <label htmlFor="booking-lat">Latitude</label>
-            <input {...fieldProps('lat')} value={form.lat} onChange={(e) => update('lat', e.target.value)} inputMode="decimal" />
+            <input
+              {...fieldProps('lat')}
+              value={form.lat}
+              onChange={(e) => update('lat', e.target.value)}
+              inputMode="decimal"
+            />
             {errorFor('lat')}
           </div>
           <div className={styles.field}>
             <label htmlFor="booking-lng">Longitude</label>
-            <input {...fieldProps('lng')} value={form.lng} onChange={(e) => update('lng', e.target.value)} inputMode="decimal" />
+            <input
+              {...fieldProps('lng')}
+              value={form.lng}
+              onChange={(e) => update('lng', e.target.value)}
+              inputMode="decimal"
+            />
             {errorFor('lng')}
           </div>
         </div>

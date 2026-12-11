@@ -1,8 +1,9 @@
+import { BookingActions } from '@/components/bookings/BookingActions';
+import { Badge } from '@/components/ui/Badge';
 import { PRIORITY_LABELS } from '@/lib/constants';
 import { maskPhone, timeAgo } from '@/lib/format';
 import type { Booking } from '@/types';
-import { BookingActions } from '@/components/bookings/BookingActions';
-import { Badge } from '@/components/ui/Badge';
+
 import styles from './BookingCard.module.scss';
 
 type Props = {
@@ -12,7 +13,11 @@ type Props = {
 
 export function BookingCard({ booking, onChanged }: Props) {
   return (
-    <article className={styles.card} data-priority={booking.priority} aria-label={`${booking.patientName}, ${booking.priority}`}>
+    <article
+      className={styles.card}
+      data-priority={booking.priority}
+      aria-label={`${booking.patientName}, ${booking.priority}`}
+    >
       <header className={styles.header}>
         <Badge tone={booking.priority}>{PRIORITY_LABELS[booking.priority]}</Badge>
         <time className={styles.time} dateTime={booking.createdAt} title={new Date(booking.createdAt).toLocaleString()}>

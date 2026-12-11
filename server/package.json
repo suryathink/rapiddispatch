@@ -14,7 +14,9 @@
     "typecheck": "tsc --noEmit",
     "test": "jest --runInBand",
     "dev:worker": "tsx watch src/worker.ts",
-    "worker": "node dist/worker.js"
+    "worker": "node dist/worker.js",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "engines": {
     "node": ">=22"
@@ -31,6 +33,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@trivago/prettier-plugin-sort-imports": "^7.0.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",
@@ -38,6 +41,7 @@
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
     "jest": "^30.5.2",
+    "prettier": "^3.10.2",
     "supertest": "^7.3.2",
     "ts-jest": "^29.4.15",
     "tsc-alias": "^1.9.12",

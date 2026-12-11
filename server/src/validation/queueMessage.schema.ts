@@ -1,4 +1,5 @@
 import { z } from 'zod';
+
 import { EVENT_TYPES } from '@/domain/events';
 import { AMBULANCE_TYPES } from '@/domain/types';
 

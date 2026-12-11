@@ -1,6 +1,7 @@
 import { Client } from 'pg';
-import { pool } from '@/db/pool';
+
 import { runMigrations } from '@/db/migrate';
+import { pool } from '@/db/pool';
 import type { AmbulanceType, BookingStatus, Priority } from '@/domain/types';
 
 /** Guard: helpers below wipe tables, so they only ever run against a *_test database. */
@@ -51,13 +52,25 @@ export async function closeDb(): Promise<void> {
 let vehicleCounter = 0;
 
 export async function createAmbulance(
-  overrides: Partial<{ vehicleNumber: string; type: AmbulanceType; lat: number; lng: number; status: 'available' | 'busy' }> = {},
+  overrides: Partial<{
+    vehicleNumber: string;
+    type: AmbulanceType;
+    lat: number;
+    lng: number;
+    status: 'available' | 'busy';
+  }> = {},
 ): Promise<{ id: string; vehicleNumber: string }> {
   vehicleCounter += 1;
   const vehicleNumber = overrides.vehicleNumber ?? `TS09TT${String(vehicleCounter).padStart(4, '0')}`;
   const { rows } = await pool.query<{ id: string }>(
     `INSERT INTO ambulances (vehicle_number, type, lat, lng, status) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-    [vehicleNumber, overrides.type ?? 'BLS', overrides.lat ?? 17.44, overrides.lng ?? 78.38, overrides.status ?? 'available'],
+    [
+      vehicleNumber,
+      overrides.type ?? 'BLS',
+      overrides.lat ?? 17.44,
+      overrides.lng ?? 78.38,
+      overrides.status ?? 'available',
+    ],
   );
   return { id: rows[0]!.id, vehicleNumber };
 }

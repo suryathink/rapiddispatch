@@ -1,5 +1,6 @@
-import { StatusCodes } from 'http-status-codes';
 import type { NextFunction, Request, Response } from 'express';
+import { StatusCodes } from 'http-status-codes';
+
 import { AppError, type ErrorCode, type FieldIssue } from '@/domain/errors';
 import { logger } from '@/utils/logger';
 
@@ -61,7 +62,12 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     // Unique violation. The main case is the safety-net index that stops one ambulance
     // from being on two active bookings, if the locking logic ever let that through.
     logger.warn('Unique constraint violation', { err, requestId });
-    sendError(res, StatusCodes.CONFLICT, 'CONFLICT', 'The request conflicts with the current state. Please refresh and retry.');
+    sendError(
+      res,
+      StatusCodes.CONFLICT,
+      'CONFLICT',
+      'The request conflicts with the current state. Please refresh and retry.',
+    );
     return;
   }
   if (pgCode === '55P03') {

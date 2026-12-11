@@ -1,7 +1,8 @@
 import { api } from '@/lib/api';
 import { BOOKINGS_POLL_MS } from '@/lib/constants';
 import type { Booking } from '@/types';
-import { usePolling, type PollingState } from './usePolling';
+
+import { type PollingState, usePolling } from './usePolling';
 
 const fetchActiveBookings = async (signal: AbortSignal): Promise<Booking[]> =>
   (await api.listActiveBookings(signal)).data;

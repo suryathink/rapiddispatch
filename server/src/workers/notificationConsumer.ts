@@ -82,7 +82,10 @@ export async function processMessage(consumer: QueueConsumer, received: Received
  * stop() waits only for the batch being processed, not for a long poll in progress: a message
  * received during shutdown is simply never deleted and SQS delivers it again later.
  */
-export function startNotificationConsumer(consumer: QueueConsumer, errorBackoffMs = 5000): { stop: () => Promise<void> } {
+export function startNotificationConsumer(
+  consumer: QueueConsumer,
+  errorBackoffMs = 5000,
+): { stop: () => Promise<void> } {
   let stopped = false;
   let processing: Promise<void> = Promise.resolve();
 

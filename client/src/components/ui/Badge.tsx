@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
+
 import type { AmbulanceType, Priority } from '@/types';
+
 import styles from './Badge.module.scss';
 
 type BadgeProps = {

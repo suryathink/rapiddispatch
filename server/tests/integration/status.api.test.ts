@@ -1,7 +1,9 @@
 import request from 'supertest';
+
 import { createApp } from '@/app';
 import { pool } from '@/db/pool';
 import type { BookingStatus } from '@/domain/types';
+
 import { closeDb, createAmbulance, createBookingRow, prepareTestDb, resetDb } from '../helpers/testDb';
 
 const app = createApp();
@@ -29,13 +31,15 @@ async function bookingIn(status: BookingStatus) {
 describe('PATCH /api/bookings/:id/status: full lifecycle', () => {
   it('requested → completed through the API frees the ambulance and records every step', async () => {
     const ambulance = await createAmbulance();
-    const created = await request(app).post('/api/bookings').send({
-      patientName: 'Lakshmi Devi',
-      phone: '9123456780',
-      pickup: { lat: 17.385, lng: 78.4867 },
-      destinationHospital: 'Osmania General Hospital',
-      priority: 'urgent',
-    });
+    const created = await request(app)
+      .post('/api/bookings')
+      .send({
+        patientName: 'Lakshmi Devi',
+        phone: '9123456780',
+        pickup: { lat: 17.385, lng: 78.4867 },
+        destinationHospital: 'Osmania General Hospital',
+        priority: 'urgent',
+      });
     const id: string = created.body.id;
 
     expect((await request(app).post(`/api/bookings/${id}/assign`)).status).toBe(200);
@@ -54,7 +58,9 @@ describe('PATCH /api/bookings/:id/status: full lifecycle', () => {
     expect(await ambulanceStatus(ambulance.id)).toBe('available');
 
     const detail = await request(app).get(`/api/bookings/${id}`);
-    expect(detail.body.history.map((h: { fromStatus: string | null; toStatus: string }) => [h.fromStatus, h.toStatus])).toEqual([
+    expect(
+      detail.body.history.map((h: { fromStatus: string | null; toStatus: string }) => [h.fromStatus, h.toStatus]),
+    ).toEqual([
       [null, 'requested'],
       ['requested', 'assigned'],
       ['assigned', 'en_route'],
@@ -77,18 +83,15 @@ describe('PATCH /api/bookings/:id/status: full lifecycle', () => {
 });
 
 describe('PATCH /api/bookings/:id/status: cancelling', () => {
-  it.each(['assigned', 'en_route', 'at_pickup'] as const)(
-    'cancelling from %s frees the ambulance',
-    async (status) => {
-      const { bookingId, ambulanceId } = await bookingIn(status);
+  it.each(['assigned', 'en_route', 'at_pickup'] as const)('cancelling from %s frees the ambulance', async (status) => {
+    const { bookingId, ambulanceId } = await bookingIn(status);
 
-      const res = await moveTo(bookingId, 'cancelled');
+    const res = await moveTo(bookingId, 'cancelled');
 
-      expect(res.status).toBe(200);
-      expect(res.body.status).toBe('cancelled');
-      expect(await ambulanceStatus(ambulanceId)).toBe('available');
-    },
-  );
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('cancelled');
+    expect(await ambulanceStatus(ambulanceId)).toBe('available');
+  });
 
   it('cancelling a requested booking works (no ambulance to free)', async () => {
     const bookingId = await createBookingRow();
@@ -127,12 +130,17 @@ describe('PATCH /api/bookings/:id/status: rejected moves', () => {
     expect(res.body.error.code).toBe('INVALID_TRANSITION');
     const { rows } = await pool.query('SELECT status FROM bookings WHERE id = $1', [bookingId]);
     expect(rows[0].status).toBe(from);
-    const history = await pool.query('SELECT count(*)::int AS n FROM booking_status_history WHERE booking_id = $1', [bookingId]);
+    const history = await pool.query('SELECT count(*)::int AS n FROM booking_status_history WHERE booking_id = $1', [
+      bookingId,
+    ]);
     expect(history.rows[0].n).toBe(0);
   });
 
   it.each(['completed', 'cancelled'] as const)('nothing can leave the final status %s', async (status) => {
-    const bookingId = await createBookingRow({ status, ambulanceId: status === 'completed' ? (await createAmbulance()).id : null });
+    const bookingId = await createBookingRow({
+      status,
+      ambulanceId: status === 'completed' ? (await createAmbulance()).id : null,
+    });
 
     const res = await moveTo(bookingId, 'en_route');
 

@@ -1,4 +1,5 @@
 import { env } from '@/config/env';
+
 import { InMemoryQueue } from './inMemory.queue';
 import type { Queue } from './queue.interface';
 import { SqsQueue } from './sqs.queue';

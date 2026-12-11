@@ -27,7 +27,10 @@ export async function countBookingsByStatus(db: Db, date: string): Promise<Map<B
  * over bookings created on the given IST date that have reached the pickup.
  * Returns the average (null if none reached pickup) and how many bookings it is based on.
  */
-export async function averageMinutesToPickup(db: Db, date: string): Promise<{ averageMinutes: number | null; sampleSize: number }> {
+export async function averageMinutesToPickup(
+  db: Db,
+  date: string,
+): Promise<{ averageMinutes: number | null; sampleSize: number }> {
   const { rows } = await db.query<{ average_minutes: number | null; sample_size: number }>(
     `SELECT avg(extract(epoch FROM pickup.changed_at - requested.changed_at) / 60)::float8 AS average_minutes,
             count(*)::int AS sample_size

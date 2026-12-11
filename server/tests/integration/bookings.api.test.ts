@@ -1,13 +1,9 @@
 import request from 'supertest';
+
 import { createApp } from '@/app';
 import { pool } from '@/db/pool';
-import {
-  closeDb,
-  createAmbulance,
-  createBookingRow,
-  prepareTestDb,
-  resetDb,
-} from '../helpers/testDb';
+
+import { closeDb, createAmbulance, createBookingRow, prepareTestDb, resetDb } from '../helpers/testDb';
 
 const app = createApp();
 
@@ -41,9 +37,10 @@ describe('POST /api/bookings', () => {
       allowedTransitions: ['cancelled'],
     });
 
-    const history = await pool.query('SELECT from_status, to_status FROM booking_status_history WHERE booking_id = $1', [
-      res.body.id,
-    ]);
+    const history = await pool.query(
+      'SELECT from_status, to_status FROM booking_status_history WHERE booking_id = $1',
+      [res.body.id],
+    );
     expect(history.rows).toEqual([{ from_status: null, to_status: 'requested' }]);
   });
 
@@ -66,7 +63,9 @@ describe('POST /api/bookings', () => {
   });
 
   it('rejects a client-supplied status instead of ignoring it', async () => {
-    const res = await request(app).post('/api/bookings').send({ ...validBooking, status: 'completed' });
+    const res = await request(app)
+      .post('/api/bookings')
+      .send({ ...validBooking, status: 'completed' });
     expect(res.status).toBe(400);
   });
 });

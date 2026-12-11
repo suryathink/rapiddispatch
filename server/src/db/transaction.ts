@@ -1,4 +1,5 @@
 import type { PoolClient } from 'pg';
+
 import { pool } from './pool';
 
 /**

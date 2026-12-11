@@ -107,10 +107,10 @@ export async function listBookings(db: Db, filter: BookingFilter): Promise<Booki
 }
 
 export async function countBookings(db: Db, filter: Omit<BookingFilter, 'limit' | 'offset'>): Promise<number> {
-  const { rows } = await db.query<{ total: number }>(
-    `SELECT count(*)::int AS total FROM bookings b ${FILTER_WHERE}`,
-    [filter.statuses ?? null, filter.priorities ?? null],
-  );
+  const { rows } = await db.query<{ total: number }>(`SELECT count(*)::int AS total FROM bookings b ${FILTER_WHERE}`, [
+    filter.statuses ?? null,
+    filter.priorities ?? null,
+  ]);
   return rows[0]!.total;
 }
 

@@ -1,11 +1,12 @@
 import { useCallback } from 'react';
+
+import styles from './App.module.scss';
 import { AmbulanceList } from './components/ambulances/AmbulanceList';
 import { Board } from './components/board/Board';
 import { CreateBookingForm } from './components/bookings/CreateBookingForm';
 import { Header } from './components/layout/Header';
 import { useAmbulances } from './hooks/useAmbulances';
 import { useBookings } from './hooks/useBookings';
-import styles from './App.module.scss';
 
 export default function App() {
   const bookings = useBookings();

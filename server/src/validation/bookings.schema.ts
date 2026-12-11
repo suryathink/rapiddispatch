@@ -1,4 +1,5 @@
 import { z } from 'zod';
+
 import { BOOKING_STATUSES, PRIORITIES } from '@/domain/types';
 
 // RapidDispatch serves one city. Pickups outside this box are almost certainly typos

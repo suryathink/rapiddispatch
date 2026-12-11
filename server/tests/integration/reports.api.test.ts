@@ -1,8 +1,10 @@
 import request from 'supertest';
+
 import { createApp } from '@/app';
 import { pool } from '@/db/pool';
 import type { BookingStatus } from '@/domain/types';
 import { todayInIst } from '@/services/reports.service';
+
 import { closeDb, createAmbulance, createBookingRow, prepareTestDb, resetDb } from '../helpers/testDb';
 
 const app = createApp();
@@ -70,16 +72,29 @@ describe('GET /api/reports/daily-summary', () => {
     const start = new Date('2026-12-11T05:00:00Z');
 
     const fast = await createBookingRow({ status: 'at_pickup', ambulanceId: amb1.id, createdAt: start });
-    await writeHistory(fast, start, [['requested', 0], ['assigned', 2], ['en_route', 3], ['at_pickup', 10]]);
+    await writeHistory(fast, start, [
+      ['requested', 0],
+      ['assigned', 2],
+      ['en_route', 3],
+      ['at_pickup', 10],
+    ]);
 
     const slow = await createBookingRow({ status: 'completed', ambulanceId: amb2.id, createdAt: start });
     await writeHistory(slow, start, [
-      ['requested', 0], ['assigned', 5], ['en_route', 6], ['at_pickup', 21], ['to_hospital', 25], ['completed', 50],
+      ['requested', 0],
+      ['assigned', 5],
+      ['en_route', 6],
+      ['at_pickup', 21],
+      ['to_hospital', 25],
+      ['completed', 50],
     ]);
 
     // Never reached the pickup: must not count toward the average.
     const cancelled = await createBookingRow({ status: 'cancelled', createdAt: start });
-    await writeHistory(cancelled, start, [['requested', 0], ['cancelled', 90]]);
+    await writeHistory(cancelled, start, [
+      ['requested', 0],
+      ['cancelled', 90],
+    ]);
 
     const res = await summary('2026-12-11');
 

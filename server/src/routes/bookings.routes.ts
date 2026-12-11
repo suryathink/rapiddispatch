@@ -1,4 +1,5 @@
 import { Router } from 'express';
+
 import * as bookings from '@/controllers/bookings.controller';
 
 export const bookingsRouter = Router();

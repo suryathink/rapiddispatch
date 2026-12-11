@@ -1,5 +1,6 @@
-import { StatusCodes } from 'http-status-codes';
 import type { Request, Response } from 'express';
+import { StatusCodes } from 'http-status-codes';
+
 import { allowedTransitions } from '@/domain/statusTransitions';
 import type { BookingWithAmbulance } from '@/domain/types';
 import * as assignmentService from '@/services/assignment.service';
