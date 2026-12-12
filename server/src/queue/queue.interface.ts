@@ -24,4 +24,9 @@ export interface QueueConsumer {
   delete(receiptHandle: string): Promise<void>;
 }
 
-export type Queue = QueuePublisher & QueueConsumer;
+/** Used by GET /api/health. Resolves if the queue is reachable with our credentials, throws otherwise. */
+export interface QueueHealthCheck {
+  ping(): Promise<void>;
+}
+
+export type Queue = QueuePublisher & QueueConsumer & QueueHealthCheck;

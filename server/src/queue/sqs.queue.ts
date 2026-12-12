@@ -1,4 +1,10 @@
-import { DeleteMessageCommand, ReceiveMessageCommand, SQSClient, SendMessageCommand } from '@aws-sdk/client-sqs';
+import {
+  DeleteMessageCommand,
+  GetQueueAttributesCommand,
+  ReceiveMessageCommand,
+  SQSClient,
+  SendMessageCommand,
+} from '@aws-sdk/client-sqs';
 
 import type { QueueMessage } from '@/domain/events';
 
@@ -9,6 +15,9 @@ import type { Queue, ReceivedMessage } from './queue.interface';
  * endpoint is unset and credentials come from the instance role, so no keys live in config.
  * Standard queues are at-least-once: the consumer must handle duplicates (it dedupes on eventId).
  */
+/** How long the health check waits for SQS before calling it unreachable. */
+const PING_TIMEOUT_MS = 3000;
+
 export class SqsQueue implements Queue {
   private readonly client: SQSClient;
 
@@ -47,5 +56,15 @@ export class SqsQueue implements Queue {
 
   async delete(receiptHandle: string): Promise<void> {
     await this.client.send(new DeleteMessageCommand({ QueueUrl: this.queueUrl, ReceiptHandle: receiptHandle }));
+  }
+
+  /**
+   * Cheapest real call that proves the queue exists and our credentials may use it (the IAM policy
+   * already allows GetQueueAttributes). Gives up after PING_TIMEOUT_MS so a slow SQS can't stall /health.
+   */
+  async ping(): Promise<void> {
+    await this.client.send(new GetQueueAttributesCommand({ QueueUrl: this.queueUrl, AttributeNames: ['QueueArn'] }), {
+      abortSignal: AbortSignal.timeout(PING_TIMEOUT_MS),
+    });
   }
 }

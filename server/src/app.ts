@@ -5,12 +5,17 @@ import helmet from 'helmet';
 import { env } from './config/env';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
+import { type QueueHealthCheck, createQueue } from './queue';
 import { ambulancesRouter } from './routes/ambulances.routes';
 import { bookingsRouter } from './routes/bookings.routes';
-import { healthRouter } from './routes/health.routes';
+import { createHealthRouter } from './routes/health.routes';
 import { reportsRouter } from './routes/reports.routes';
 
-export function createApp() {
+/**
+ * The queue is only used by GET /api/health (the API never publishes; the worker does).
+ * Tests pass a fake so they don't depend on SQS.
+ */
+export function createApp(queue: QueueHealthCheck = createQueue()) {
   const app = express();
 
   app.use(helmet());
@@ -19,7 +24,7 @@ export function createApp() {
   app.use(express.json({ limit: '100kb' }));
   app.use(requestLogger);
 
-  app.use('/api', healthRouter);
+  app.use('/api', createHealthRouter(queue));
   app.use('/api', bookingsRouter);
   app.use('/api', ambulancesRouter);
   app.use('/api', reportsRouter);

@@ -12,4 +12,4 @@ export function createQueue(): Queue {
   return new SqsQueue(env.SQS_QUEUE_URL, { region: env.AWS_REGION, endpoint: env.AWS_ENDPOINT_URL });
 }
 
-export type { Queue, QueueConsumer, QueuePublisher, ReceivedMessage } from './queue.interface';
+export type { Queue, QueueConsumer, QueueHealthCheck, QueuePublisher, ReceivedMessage } from './queue.interface';

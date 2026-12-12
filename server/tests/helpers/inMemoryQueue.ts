@@ -45,6 +45,13 @@ export class InMemoryQueue implements Queue {
     this.inFlight.clear();
   }
 
+  /** Set to false to simulate SQS being unreachable in health checks. */
+  reachable = true;
+
+  async ping(): Promise<void> {
+    if (!this.reachable) throw new Error('queue unreachable (simulated)');
+  }
+
   get inFlightCount(): number {
     return this.inFlight.size;
   }

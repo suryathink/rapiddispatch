@@ -28,6 +28,19 @@ export async function insertOutboxEvent(db: Db, eventType: EventType, payload: B
   ]);
 }
 
+export type OutboxBacklog = { pending: number; oldestPendingSeconds: number };
+
+/** How many events are waiting to be relayed, and how long the oldest has waited (0 if none). Uses the partial pending index. */
+export async function getOutboxBacklog(db: Db): Promise<OutboxBacklog> {
+  const { rows } = await db.query<{ pending: number; oldest_pending_seconds: number }>(
+    `SELECT count(*)::int AS pending,
+            coalesce(extract(epoch FROM now() - min(created_at)), 0)::float8 AS oldest_pending_seconds
+     FROM outbox_events
+     WHERE status = 'pending'`,
+  );
+  return { pending: rows[0]!.pending, oldestPendingSeconds: Math.round(rows[0]!.oldest_pending_seconds) };
+}
+
 /**
  * Claims up to `limit` pending events that are due (their retry time has come), oldest first, and
  * LOCKS them until the transaction ends. SKIP LOCKED lets several relay instances run side by side:
