@@ -79,7 +79,7 @@ export function productionProblems(raw: Record<string, string | undefined>): str
     );
   }
   if (raw.DATABASE_URL && LOCAL_DATABASE.test(raw.DATABASE_URL)) {
-    problems.push('DATABASE_URL: points at a local database; production must use the Neon connection string');
+    problems.push('DATABASE_URL: points at a local database; production must use the hosted database (RDS or Neon)');
   }
   return problems;
 }

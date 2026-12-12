@@ -11,3 +11,6 @@ coverage/
 .DS_Store
 .vscode/
 .idea/
+
+# Amazon RDS certificate bundle, downloaded per machine (see docs/production-setup.md).
+server/certs/
