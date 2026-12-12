@@ -5,8 +5,9 @@ import request from 'supertest';
 import { createApp } from '@/app';
 import { pool } from '@/db/pool';
 import type { QueueMessage } from '@/domain/events';
+import { buildSmsText, maskPhone } from '@/services/notifications.service';
 import { logger } from '@/utils/logger';
-import { buildSmsText, maskPhone, processMessage } from '@/workers/notificationConsumer';
+import { processMessage } from '@/workers/notificationConsumer';
 import { relayOutboxBatch } from '@/workers/outboxRelay';
 
 import { InMemoryQueue } from '../helpers/inMemoryQueue';
