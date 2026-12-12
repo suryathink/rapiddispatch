@@ -39,13 +39,14 @@ export function toBookingResponse(booking: BookingWithAmbulance) {
 }
 
 /**
- * 201 for a new booking. For a retry with an Idempotency-Key that already created one: 200, the same
- * booking, and the header Idempotent-Replayed: true, so the client can tell the dispatcher.
+ * Requires an Idempotency-Key header (400 without one).
+ * 201 for a new booking. For a retry with a key that already created one: 200, the same booking,
+ * and the header Idempotent-Replayed: true, so the client can tell the dispatcher.
  */
 export async function createBooking(req: Request, res: Response): Promise<void> {
-  const input = validate(createBookingSchema, req.body);
   const headers = validate(idempotencyKeyHeaderSchema, { 'Idempotency-Key': req.get('Idempotency-Key') });
-  const { booking, replayed } = await bookingsService.createBooking(input, headers['Idempotency-Key'] ?? null);
+  const input = validate(createBookingSchema, req.body);
+  const { booking, replayed } = await bookingsService.createBooking(input, headers['Idempotency-Key']);
 
   if (replayed) res.set('Idempotent-Replayed', 'true');
   res

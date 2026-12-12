@@ -8,6 +8,7 @@ import { pool } from '@/db/pool';
 import { bookingRequestHash } from '@/services/bookings.service';
 import type { CreateBookingInput } from '@/validation/bookings.schema';
 
+import { postBooking } from '../helpers/api';
 import { InMemoryQueue } from '../helpers/inMemoryQueue';
 import { closeDb, prepareTestDb, resetDb } from '../helpers/testDb';
 
@@ -27,10 +28,8 @@ beforeAll(prepareTestDb);
 beforeEach(resetDb);
 afterAll(closeDb);
 
-function create(body: object, key?: string) {
-  const req = request(app).post('/api/bookings');
-  if (key !== undefined) req.set('Idempotency-Key', key);
-  return req.send(body);
+function create(body: object, key: string) {
+  return postBooking(app, body, key);
 }
 
 async function bookingCount(): Promise<number> {
@@ -130,10 +129,14 @@ describe('POST /api/bookings with an Idempotency-Key', () => {
     expect(b.body.id).not.toBe(a.body.id);
   });
 
-  it('without a key, behaves as before: every request creates a booking', async () => {
-    await create(booking);
-    await create(booking);
-    expect(await bookingCount()).toBe(2);
+  it('rejects a request without a key (400) and creates nothing', async () => {
+    const res = await request(app).post('/api/bookings').send(booking);
+
+    expect(res.status).toBe(StatusCodes.BAD_REQUEST);
+    expect(res.body.error.details).toEqual([
+      { field: 'Idempotency-Key', issue: 'is required (one per booking attempt, e.g. a UUID)' },
+    ]);
+    expect(await bookingCount()).toBe(0);
   });
 
   it.each([

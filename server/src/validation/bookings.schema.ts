@@ -52,14 +52,13 @@ export const createBookingSchema = z.strictObject({
 export type CreateBookingInput = z.output<typeof createBookingSchema>;
 
 /**
- * Optional Idempotency-Key header on POST /bookings. The client picks one per booking attempt (a UUID)
- * and sends the same one on every retry of that attempt.
+ * Required Idempotency-Key header on POST /bookings. The client picks one per booking attempt (a UUID)
+ * and sends the same one on every retry of that attempt, so no booking can be created twice by a retry.
  */
 export const idempotencyKeyHeaderSchema = z.object({
   'Idempotency-Key': z
-    .string()
-    .regex(/^[A-Za-z0-9_-]{8,100}$/, 'must be 8 to 100 letters, digits, - or _ (a UUID works)')
-    .optional(),
+    .string({ error: 'is required (one per booking attempt, e.g. a UUID)' })
+    .regex(/^[A-Za-z0-9_-]{8,100}$/, 'must be 8 to 100 letters, digits, - or _ (a UUID works)'),
 });
 
 /** "requested,assigned" → ['requested', 'assigned'], each checked against the enum. */

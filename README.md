@@ -244,7 +244,7 @@ The concurrency is tested for real against Postgres: 5 bookings, 1 ambulance, al
 
 Row locks don't help with **creating** a booking: it is a new row, so there is nothing to lock yet, and two `POST /bookings` requests are simply two INSERTs. The common way to get a duplicate is a **lost response**: the server saves the booking, the response never arrives (network drop, timeout), the dispatcher sees an error and clicks **Create** again. A duplicate booking means two ambulances could be sent to one emergency.
 
-Only the client knows "this is the same request again", so it says so with an `Idempotency-Key` header.
+Only the client knows "this is the same request again", so it says so with an `Idempotency-Key` header. **The header is required:** every booking is created through it, so no client can forget the protection.
 
 ```mermaid
 sequenceDiagram
@@ -264,7 +264,7 @@ sequenceDiagram
 - **Key seen before, same hash:** return that booking with `200` and `Idempotent-Replayed: true`. Nothing new is written.
 - **Key seen before, different hash:** `422 IDEMPOTENCY_KEY_REUSED`. A key belongs to exactly one booking; the server never returns or overwrites a different one.
 - **Two copies at the same moment:** neither has committed yet, so both try to insert. The `UNIQUE` constraint makes the second wait for the first, then fail with `23505`. The service catches exactly that constraint and returns the first booking.
-- **No header:** works as before. The key is optional, so other API clients are unaffected.
+- **No header (or a malformed one):** `400 VALIDATION_ERROR` and nothing is created. For a manual test, add `-H "Idempotency-Key: $(uuidgen)"` (any 8 to 100 letters, digits, `-` or `_`).
 
 **Browser (`client/src/lib/idempotency.ts`):**
 - **One key per booking attempt,** reused for every retry of that attempt: a lost response, a double click, or a page refresh followed by submitting again.
@@ -309,7 +309,7 @@ Base path `/api`, JSON everywhere.
 
 | Method | Path | What it does |
 |---|---|---|
-| `POST` | `/bookings` | Create a booking (status `requested`). `201`. Optional `Idempotency-Key` header: a retry returns the same booking with `200` |
+| `POST` | `/bookings` | Create a booking (status `requested`). `201`. Requires an `Idempotency-Key` header: a retry with the same key returns the same booking with `200` |
 | `GET` | `/bookings` | List with `?status=requested,assigned` or `?active=true`, `?priority=`, `?page=`, `?limit=` (max 100). Ordered critical → urgent → normal, then oldest first |
 | `GET` | `/bookings/:id` | One booking plus its status history |
 | `POST` | `/bookings/:id/assign` | Assign the best free ambulance (see above) |
@@ -321,6 +321,8 @@ Base path `/api`, JSON everywhere.
 **Create a booking:**
 ```json
 POST /api/bookings
+Idempotency-Key: 6f1c2a9e-1b7d-4c3e-9a51-2d8f0e4b7c61
+
 {
   "patientName": "Ravi Kumar",
   "phone": "9876543210",
@@ -392,7 +394,7 @@ erDiagram
         booking_status status
         bigint ambulance_id FK "partial unique while active"
         int eta_minutes
-        text idempotency_key UK "optional, from the client"
+        text idempotency_key UK "from the client; NULL only on rows created before it was required"
         text request_hash "SHA-256 of the request body"
     }
     booking_status_history {
@@ -465,7 +467,7 @@ npm run typecheck
 | Lifecycle (integration) | requested → completed frees the ambulance and writes history and outbox rows; invalid moves return 409 |
 | Outbox (integration) | Publish order, no double publish, retry backoff, direct send after 30s, give up after 24h |
 | Consumer | The same event delivered twice = one notification row and one SMS; malformed messages are left for the DLQ |
-| Idempotency (integration) | A retry with the same key returns the same booking; a request racing an uncommitted identical one waits and returns its booking; the same key with a different body gives 422; no key behaves as before |
+| Idempotency (integration) | A retry with the same key returns the same booking; a request racing an uncommitted identical one waits and returns its booking; the same key with a different body gives 422; a missing or malformed key gives 400 |
 | Health, reports, transactions | SQS down shows "degraded"; daily summary in IST; a connection dropped mid-transaction does not crash the worker |
 
 Integration tests run against a real Postgres. Locking behaviour can't be trusted to mocks. The queue is replaced by an in-memory fake that behaves like SQS (messages stay in flight until deleted).

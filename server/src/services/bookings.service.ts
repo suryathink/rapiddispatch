@@ -70,21 +70,17 @@ async function existingBookingForKey(idempotencyKey: string, requestHash: string
  * Creates a booking in status 'requested' and its first history entry (null → requested).
  * Both rows are written in one transaction, so a booking never exists without its history.
  *
- * With an Idempotency-Key, a retry of the same request returns the booking it already created:
+ * Every create carries an Idempotency-Key (the controller requires it), so a retry of the same
+ * request returns the booking it already created:
  *  1. Key seen before → return that booking (or 422 if it was for a different booking).
  *  2. Otherwise insert. If an identical request is being inserted at the same moment, the UNIQUE
  *     constraint makes this insert wait for it, then fail with 23505 → return the other request's booking.
  */
-export async function createBooking(
-  input: CreateBookingInput,
-  idempotencyKey: string | null = null,
-): Promise<CreateBookingResult> {
-  const requestHash = idempotencyKey ? bookingRequestHash(input) : null;
+export async function createBooking(input: CreateBookingInput, idempotencyKey: string): Promise<CreateBookingResult> {
+  const requestHash = bookingRequestHash(input);
 
-  if (idempotencyKey && requestHash) {
-    const existing = await existingBookingForKey(idempotencyKey, requestHash);
-    if (existing) return existing;
-  }
+  const existing = await existingBookingForKey(idempotencyKey, requestHash);
+  if (existing) return existing;
 
   try {
     const booking = await withTransaction(async (client) => {
@@ -103,9 +99,9 @@ export async function createBooking(
     });
     return { booking, replayed: false };
   } catch (err) {
-    if (idempotencyKey && requestHash && isIdempotencyKeyConflict(err)) {
-      const existing = await existingBookingForKey(idempotencyKey, requestHash);
-      if (existing) return existing;
+    if (isIdempotencyKeyConflict(err)) {
+      const winner = await existingBookingForKey(idempotencyKey, requestHash);
+      if (winner) return winner;
     }
     throw err;
   }

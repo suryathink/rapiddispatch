@@ -58,9 +58,8 @@ export type NewBooking = {
   pickupLng: number;
   destinationHospital: string;
   priority: Priority;
-  /** Both null when the request had no Idempotency-Key header. */
-  idempotencyKey: string | null;
-  requestHash: string | null;
+  idempotencyKey: string;
+  requestHash: string;
 };
 
 /** Name of the UNIQUE constraint on idempotency_key, to recognise its violation (pg error 23505). */

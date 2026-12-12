@@ -4,6 +4,7 @@ import request from 'supertest';
 import { createApp } from '@/app';
 import { pool } from '@/db/pool';
 
+import { postBooking } from '../helpers/api';
 import { closeDb, createAmbulance, createBookingRow, prepareTestDb, resetDb } from '../helpers/testDb';
 
 const app = createApp();
@@ -22,7 +23,7 @@ afterAll(closeDb);
 
 describe('POST /api/bookings', () => {
   it('creates a requested booking with its first history row', async () => {
-    const res = await request(app).post('/api/bookings').send(validBooking);
+    const res = await postBooking(app, validBooking);
 
     expect(res.status).toBe(StatusCodes.CREATED);
     expect(res.headers.location).toBe(`/api/bookings/${res.body.id}`);
@@ -46,17 +47,15 @@ describe('POST /api/bookings', () => {
   });
 
   it('returns ids as plain numbers that increase with each new booking', async () => {
-    const first = await request(app).post('/api/bookings').send(validBooking);
-    const second = await request(app).post('/api/bookings').send(validBooking);
+    const first = await postBooking(app, validBooking);
+    const second = await postBooking(app, validBooking);
 
     expect(typeof first.body.id).toBe('number');
     expect(second.body.id).toBeGreaterThan(first.body.id);
   });
 
   it('returns 400 with field details and writes nothing when input is invalid', async () => {
-    const res = await request(app)
-      .post('/api/bookings')
-      .send({ ...validBooking, phone: '123', pickup: { lat: 28.6, lng: 78.38 } });
+    const res = await postBooking(app, { ...validBooking, phone: '123', pickup: { lat: 28.6, lng: 78.38 } });
 
     expect(res.status).toBe(StatusCodes.BAD_REQUEST);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
@@ -72,9 +71,7 @@ describe('POST /api/bookings', () => {
   });
 
   it('rejects a client-supplied status instead of ignoring it', async () => {
-    const res = await request(app)
-      .post('/api/bookings')
-      .send({ ...validBooking, status: 'completed' });
+    const res = await postBooking(app, { ...validBooking, status: 'completed' });
     expect(res.status).toBe(StatusCodes.BAD_REQUEST);
   });
 });
@@ -155,7 +152,7 @@ describe('GET /api/bookings', () => {
 
 describe('GET /api/bookings/:id', () => {
   it('returns the booking with its status history, oldest first', async () => {
-    const created = await request(app).post('/api/bookings').send(validBooking);
+    const created = await postBooking(app, validBooking);
 
     const res = await request(app).get(`/api/bookings/${created.body.id}`);
 

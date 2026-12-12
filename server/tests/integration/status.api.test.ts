@@ -5,6 +5,7 @@ import { createApp } from '@/app';
 import { pool } from '@/db/pool';
 import type { BookingStatus } from '@/domain/types';
 
+import { postBooking } from '../helpers/api';
 import { closeDb, createAmbulance, createBookingRow, prepareTestDb, resetDb } from '../helpers/testDb';
 
 const app = createApp();
@@ -32,15 +33,13 @@ async function bookingIn(status: BookingStatus) {
 describe('PATCH /api/bookings/:id/status: full lifecycle', () => {
   it('requested → completed through the API frees the ambulance and records every step', async () => {
     const ambulance = await createAmbulance();
-    const created = await request(app)
-      .post('/api/bookings')
-      .send({
-        patientName: 'Lakshmi Devi',
-        phone: '9123456780',
-        pickup: { lat: 17.385, lng: 78.4867 },
-        destinationHospital: 'Osmania General Hospital',
-        priority: 'urgent',
-      });
+    const created = await postBooking(app, {
+      patientName: 'Lakshmi Devi',
+      phone: '9123456780',
+      pickup: { lat: 17.385, lng: 78.4867 },
+      destinationHospital: 'Osmania General Hospital',
+      priority: 'urgent',
+    });
     const id: string = created.body.id;
 
     expect((await request(app).post(`/api/bookings/${id}/assign`)).status).toBe(StatusCodes.OK);
