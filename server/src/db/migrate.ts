@@ -20,6 +20,9 @@ const MIGRATION_LOCK_KEY = 727001;
  */
 export async function runMigrations(db: Pool = pool): Promise<void> {
   const client = await db.connect();
+  // A dropped connection is reported as an 'error' event; without a listener it would crash the
+  // process. The failing query rejects as well, so logging here is enough.
+  client.on('error', (err) => logger.warn('Postgres connection lost while migrating', { err }));
   try {
     await client.query('SELECT pg_advisory_lock($1)', [MIGRATION_LOCK_KEY]);
 
