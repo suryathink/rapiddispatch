@@ -230,7 +230,9 @@ The seed (12 sample ambulances) is development-only and refuses to run in produc
 
 ```bash
 cd server
-DATABASE_URL='postgres://postgres:YOUR_PASSWORD@YOUR_ENDPOINT:5432/rapiddispatch?sslmode=verify-full&sslrootcert=certs/rds-global-bundle.pem' npx tsx src/db/seed.ts
+# Uses the database from .env.production. NODE_ENV=development set here wins over the file
+# (--env-file never overrides a variable that is already set), so the seed's production guard allows it.
+NODE_ENV=development npx tsx --env-file=.env.production src/db/seed.ts
 ```
 
 It's idempotent: running it twice doesn't add duplicates.
