@@ -1,3 +1,4 @@
+import { StatusCodes } from 'http-status-codes';
 import request from 'supertest';
 
 import { createApp } from '@/app';
@@ -23,7 +24,7 @@ describe('POST /api/bookings', () => {
   it('creates a requested booking with its first history row', async () => {
     const res = await request(app).post('/api/bookings').send(validBooking);
 
-    expect(res.status).toBe(201);
+    expect(res.status).toBe(StatusCodes.CREATED);
     expect(res.headers.location).toBe(`/api/bookings/${res.body.id}`);
     expect(res.body).toMatchObject({
       patientName: 'Ravi Kumar',
@@ -49,7 +50,7 @@ describe('POST /api/bookings', () => {
       .post('/api/bookings')
       .send({ ...validBooking, phone: '123', pickup: { lat: 28.6, lng: 78.38 } });
 
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(StatusCodes.BAD_REQUEST);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
     expect(res.body.error.details).toEqual(
       expect.arrayContaining([
@@ -66,7 +67,7 @@ describe('POST /api/bookings', () => {
     const res = await request(app)
       .post('/api/bookings')
       .send({ ...validBooking, status: 'completed' });
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(StatusCodes.BAD_REQUEST);
   });
 });
 
@@ -80,7 +81,7 @@ describe('GET /api/bookings', () => {
 
     const res = await request(app).get('/api/bookings');
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(StatusCodes.OK);
     expect(res.body.data.map((b: { patientName: string }) => b.patientName)).toEqual([
       'critical-old',
       'critical-new',
@@ -139,7 +140,7 @@ describe('GET /api/bookings', () => {
 
   it('returns 400 for an invalid filter', async () => {
     const res = await request(app).get('/api/bookings?status=flying&limit=500');
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(StatusCodes.BAD_REQUEST);
     expect(res.body.error.details.map((d: { field: string }) => d.field).sort()).toEqual(['limit', 'status.0']);
   });
 });
@@ -150,20 +151,20 @@ describe('GET /api/bookings/:id', () => {
 
     const res = await request(app).get(`/api/bookings/${created.body.id}`);
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(StatusCodes.OK);
     expect(res.body.id).toBe(created.body.id);
     expect(res.body.history).toEqual([{ fromStatus: null, toStatus: 'requested', changedAt: expect.any(String) }]);
   });
 
   it('returns 404 for an unknown id', async () => {
     const res = await request(app).get('/api/bookings/3f0b8f9e-2a8e-4c1e-9d3b-5b0f6f7a1c2d');
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(StatusCodes.NOT_FOUND);
     expect(res.body.error.code).toBe('NOT_FOUND');
   });
 
   it('returns 400 for a malformed id instead of a database error', async () => {
     const res = await request(app).get('/api/bookings/not-a-uuid');
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(StatusCodes.BAD_REQUEST);
     expect(res.body.error.details).toEqual([{ field: 'id', issue: 'must be a valid booking id (uuid)' }]);
   });
 });

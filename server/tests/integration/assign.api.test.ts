@@ -1,3 +1,4 @@
+import { StatusCodes } from 'http-status-codes';
 import request from 'supertest';
 
 import { createApp } from '@/app';
@@ -28,7 +29,7 @@ describe('POST /api/bookings/:id/assign: which ambulance is chosen', () => {
 
     const res = await assign(bookingId);
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(StatusCodes.OK);
     expect(res.body.ambulance.vehicleNumber).toBe('ALS-FAR');
   });
 
@@ -39,7 +40,7 @@ describe('POST /api/bookings/:id/assign: which ambulance is chosen', () => {
 
     const res = await assign(bookingId);
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(StatusCodes.OK);
     expect(res.body.ambulance.vehicleNumber).toBe('BLS-FAR');
   });
 
@@ -87,7 +88,7 @@ describe('POST /api/bookings/:id/assign: effects and errors', () => {
 
     const res = await assign(bookingId);
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(StatusCodes.OK);
     expect(res.body).toMatchObject({
       id: bookingId,
       status: 'assigned',
@@ -114,7 +115,7 @@ describe('POST /api/bookings/:id/assign: effects and errors', () => {
 
     const res = await assign(bookingId);
 
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(StatusCodes.CONFLICT);
     expect(res.body.error.code).toBe('NO_AMBULANCE_AVAILABLE');
     const booking = await pool.query('SELECT status, ambulance_id FROM bookings WHERE id = $1', [bookingId]);
     expect(booking.rows[0]).toEqual({ status: 'requested', ambulance_id: null });
@@ -129,13 +130,13 @@ describe('POST /api/bookings/:id/assign: effects and errors', () => {
 
       const res = await assign(bookingId);
 
-      expect(res.status).toBe(409);
+      expect(res.status).toBe(StatusCodes.CONFLICT);
       expect(res.body.error.code).toBe('BOOKING_NOT_ASSIGNABLE');
     },
   );
 
   it('returns 404 for an unknown booking and 400 for a malformed id', async () => {
-    expect((await assign('3f0b8f9e-2a8e-4c1e-9d3b-5b0f6f7a1c2d')).status).toBe(404);
-    expect((await assign('nope')).status).toBe(400);
+    expect((await assign('3f0b8f9e-2a8e-4c1e-9d3b-5b0f6f7a1c2d')).status).toBe(StatusCodes.NOT_FOUND);
+    expect((await assign('nope')).status).toBe(StatusCodes.BAD_REQUEST);
   });
 });

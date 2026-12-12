@@ -1,3 +1,4 @@
+import { StatusCodes } from 'http-status-codes';
 import request from 'supertest';
 
 import { createApp } from '@/app';
@@ -17,7 +18,7 @@ describe('GET /api/ambulances', () => {
 
     const res = await request(app).get('/api/ambulances');
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(StatusCodes.OK);
     expect(res.body.data).toEqual([
       expect.objectContaining({
         vehicleNumber: 'TS09EA0001',
@@ -45,7 +46,7 @@ describe('GET /api/ambulances', () => {
 
   it('returns 400 for an unknown status', async () => {
     const res = await request(app).get('/api/ambulances?status=sleeping');
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(StatusCodes.BAD_REQUEST);
     expect(res.body.error.details).toEqual([{ field: 'status', issue: 'must be one of available, busy' }]);
   });
 });

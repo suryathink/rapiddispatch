@@ -8,7 +8,13 @@ type ErrorBody = {
   error: { code: ErrorCode; message: string; details: FieldIssue[] };
 };
 
-function sendError(res: Response, status: number, code: ErrorCode, message: string, details: FieldIssue[] = []): void {
+function sendError(
+  res: Response,
+  status: StatusCodes,
+  code: ErrorCode,
+  message: string,
+  details: FieldIssue[] = [],
+): void {
   const body: ErrorBody = { error: { code, message, details } };
   res.status(status).json(body);
 }

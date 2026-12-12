@@ -1,3 +1,4 @@
+import { StatusCodes } from 'http-status-codes';
 import request from 'supertest';
 
 import { createApp } from '@/app';
@@ -30,7 +31,7 @@ describe('CORS headers', () => {
 
   it.each(['http://localhost:5173', 'http://localhost:5174'])('allows the listed origin %s', async (origin) => {
     const res = await preflight(origin);
-    expect(res.status).toBe(204);
+    expect(res.status).toBe(StatusCodes.NO_CONTENT);
     expect(res.headers['access-control-allow-origin']).toBe(origin);
   });
 

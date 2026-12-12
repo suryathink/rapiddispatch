@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { StatusCodes } from 'http-status-codes';
 
 import type { AmbulanceWithBooking } from '@/queries/ambulances.db';
 import * as ambulancesService from '@/services/ambulances.service';
@@ -20,5 +21,5 @@ function toAmbulanceResponse(ambulance: AmbulanceWithBooking) {
 export async function listAmbulances(req: Request, res: Response): Promise<void> {
   const query = validate(listAmbulancesQuerySchema, req.query);
   const ambulances = await ambulancesService.getAmbulances(query);
-  res.json({ data: ambulances.map(toAmbulanceResponse) });
+  res.status(StatusCodes.OK).json({ data: ambulances.map(toAmbulanceResponse) });
 }

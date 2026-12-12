@@ -1,4 +1,5 @@
 import express from 'express';
+import { StatusCodes } from 'http-status-codes';
 import request from 'supertest';
 
 import { ConflictError, NotFoundError, ValidationError } from '@/domain/errors';
@@ -41,7 +42,7 @@ app.use(errorHandler);
 describe('errorHandler', () => {
   it('returns 400 with field details for a ValidationError', async () => {
     const res = await request(app).get('/validation');
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(StatusCodes.BAD_REQUEST);
     expect(res.body).toEqual({
       error: {
         code: 'VALIDATION_ERROR',
@@ -53,39 +54,39 @@ describe('errorHandler', () => {
 
   it('returns 404 for a NotFoundError', async () => {
     const res = await request(app).get('/not-found');
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(StatusCodes.NOT_FOUND);
     expect(res.body.error).toEqual({ code: 'NOT_FOUND', message: 'Booking abc not found', details: [] });
   });
 
   it('returns 409 with the specific code for a ConflictError', async () => {
     const res = await request(app).get('/transition');
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(StatusCodes.CONFLICT);
     expect(res.body.error.code).toBe('INVALID_TRANSITION');
   });
 
   it('maps a Postgres unique violation to 409 without leaking the constraint name', async () => {
     const res = await request(app).get('/unique');
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(StatusCodes.CONFLICT);
     expect(res.body.error.code).toBe('CONFLICT');
     expect(JSON.stringify(res.body)).not.toContain('bookings_one_active_per_ambulance');
   });
 
   it('maps a Postgres lock timeout to 503 so the client can retry', async () => {
     const res = await request(app).get('/lock-timeout');
-    expect(res.status).toBe(503);
+    expect(res.status).toBe(StatusCodes.SERVICE_UNAVAILABLE);
     expect(res.body.error.code).toBe('SERVICE_BUSY');
   });
 
   it('returns a generic 500 for unexpected errors without leaking internals', async () => {
     const res = await request(app).get('/crash');
-    expect(res.status).toBe(500);
+    expect(res.status).toBe(StatusCodes.INTERNAL_SERVER_ERROR);
     expect(res.body.error.code).toBe('INTERNAL_ERROR');
     expect(JSON.stringify(res.body)).not.toContain('secret_table');
   });
 
   it('returns 400 for a malformed JSON body', async () => {
     const res = await request(app).post('/echo').set('Content-Type', 'application/json').send('{"name": ');
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(StatusCodes.BAD_REQUEST);
     expect(res.body.error).toEqual({
       code: 'VALIDATION_ERROR',
       message: 'Request body is not valid JSON',
@@ -97,13 +98,13 @@ describe('errorHandler', () => {
     const res = await request(app)
       .post('/echo')
       .send({ text: 'x'.repeat(2000) });
-    expect(res.status).toBe(413);
+    expect(res.status).toBe(StatusCodes.REQUEST_TOO_LONG);
     expect(res.body.error.code).toBe('PAYLOAD_TOO_LARGE');
   });
 
   it('returns 404 in the standard format for unknown routes', async () => {
     const res = await request(app).get('/nope');
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(StatusCodes.NOT_FOUND);
     expect(res.body.error).toEqual({ code: 'NOT_FOUND', message: 'Route GET /nope not found', details: [] });
   });
 

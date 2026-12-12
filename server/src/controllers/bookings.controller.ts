@@ -46,24 +46,24 @@ export async function createBooking(req: Request, res: Response): Promise<void> 
 export async function listBookings(req: Request, res: Response): Promise<void> {
   const query = validate(listBookingsQuerySchema, req.query);
   const page = await bookingsService.getBookings(query);
-  res.json({ ...page, data: page.data.map(toBookingResponse) });
+  res.status(StatusCodes.OK).json({ ...page, data: page.data.map(toBookingResponse) });
 }
 
 export async function getBooking(req: Request, res: Response): Promise<void> {
   const { id } = validate(bookingIdParamsSchema, req.params);
   const { booking, history } = await bookingsService.getBookingWithHistory(id);
-  res.json({ ...toBookingResponse(booking), history });
+  res.status(StatusCodes.OK).json({ ...toBookingResponse(booking), history });
 }
 
 export async function assignAmbulance(req: Request, res: Response): Promise<void> {
   const { id } = validate(bookingIdParamsSchema, req.params);
   const booking = await assignmentService.assignAmbulance(id);
-  res.json(toBookingResponse(booking));
+  res.status(StatusCodes.OK).json(toBookingResponse(booking));
 }
 
 export async function updateStatus(req: Request, res: Response): Promise<void> {
   const { id } = validate(bookingIdParamsSchema, req.params);
   const { status } = validate(updateStatusSchema, req.body);
   const booking = await statusService.updateStatus(id, status);
-  res.json(toBookingResponse(booking));
+  res.status(StatusCodes.OK).json(toBookingResponse(booking));
 }

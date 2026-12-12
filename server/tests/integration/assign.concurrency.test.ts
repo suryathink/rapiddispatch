@@ -1,3 +1,4 @@
+import { StatusCodes } from 'http-status-codes';
 import request from 'supertest';
 
 import { createApp } from '@/app';
@@ -35,8 +36,14 @@ describe('concurrent assignment', () => {
     const responses = await Promise.all(bookingIds.map(assign));
 
     const statuses = responses.map((r) => r.status).sort();
-    expect(statuses).toEqual([200, 409, 409, 409, 409]);
-    for (const r of responses.filter((r) => r.status === 409)) {
+    expect(statuses).toEqual([
+      StatusCodes.OK,
+      StatusCodes.CONFLICT,
+      StatusCodes.CONFLICT,
+      StatusCodes.CONFLICT,
+      StatusCodes.CONFLICT,
+    ]);
+    for (const r of responses.filter((r) => r.status === StatusCodes.CONFLICT)) {
       expect(r.body.error.code).toBe('NO_AMBULANCE_AVAILABLE');
     }
 
@@ -52,8 +59,8 @@ describe('concurrent assignment', () => {
 
     const [a, b] = await Promise.all([assign(bookingId), assign(bookingId)]);
 
-    expect([a.status, b.status].sort()).toEqual([200, 409]);
-    expect([a, b].find((r) => r.status === 409)!.body.error.code).toBe('BOOKING_NOT_ASSIGNABLE');
+    expect([a.status, b.status].sort()).toEqual([StatusCodes.OK, StatusCodes.CONFLICT]);
+    expect([a, b].find((r) => r.status === StatusCodes.CONFLICT)!.body.error.code).toBe('BOOKING_NOT_ASSIGNABLE');
 
     const busy = await pool.query(`SELECT count(*)::int AS n FROM ambulances WHERE status = 'busy'`);
     expect(busy.rows[0].n).toBe(1);
@@ -74,7 +81,7 @@ describe('concurrent assignment', () => {
 
     const responses = await Promise.all(bookingIds.map(assign));
 
-    expect(responses.map((r) => r.status)).toEqual([200, 200, 200]);
+    expect(responses.map((r) => r.status)).toEqual([StatusCodes.OK, StatusCodes.OK, StatusCodes.OK]);
     const ambulanceIds = new Set(responses.map((r) => r.body.ambulance.id));
     expect(ambulanceIds.size).toBe(3);
   });

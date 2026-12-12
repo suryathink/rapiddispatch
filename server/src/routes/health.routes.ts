@@ -9,7 +9,7 @@ export const healthRouter = Router();
 healthRouter.get('/health', async (_req, res) => {
   try {
     await pool.query('SELECT 1');
-    res.json({ status: 'ok', db: 'up' });
+    res.status(StatusCodes.OK).json({ status: 'ok', db: 'up' });
   } catch {
     res.status(StatusCodes.SERVICE_UNAVAILABLE).json({ status: 'degraded', db: 'down' });
   }

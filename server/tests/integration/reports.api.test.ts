@@ -1,3 +1,4 @@
+import { StatusCodes } from 'http-status-codes';
 import request from 'supertest';
 
 import { createApp } from '@/app';
@@ -40,7 +41,7 @@ describe('GET /api/reports/daily-summary', () => {
 
     const res = await summary('2026-12-11');
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(StatusCodes.OK);
     expect(res.body).toMatchObject({
       date: '2026-12-11',
       timezone: 'Asia/Kolkata',
@@ -105,7 +106,7 @@ describe('GET /api/reports/daily-summary', () => {
   it('returns zeros and a null average for a day with no bookings', async () => {
     const res = await summary('2026-01-01');
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(StatusCodes.OK);
     expect(res.body).toMatchObject({ totalBookings: 0, averageMinutesRequestedToPickup: null, pickupsMeasured: 0 });
   });
 
@@ -120,7 +121,7 @@ describe('GET /api/reports/daily-summary', () => {
 
   it.each(['2026-02-30', '11-12-2026', 'yesterday'])('returns 400 for date=%s', async (date) => {
     const res = await summary(date);
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(StatusCodes.BAD_REQUEST);
     expect(res.body.error.details[0].field).toBe('date');
   });
 });

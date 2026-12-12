@@ -22,7 +22,7 @@ export type FieldIssue = {
 
 export class AppError extends Error {
   constructor(
-    public readonly statusCode: number,
+    public readonly statusCode: StatusCodes,
     public readonly code: ErrorCode,
     message: string,
     public readonly details: FieldIssue[] = [],

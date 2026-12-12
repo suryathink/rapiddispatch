@@ -1,3 +1,4 @@
+import { StatusCodes } from 'http-status-codes';
 import request from 'supertest';
 
 import { createApp } from '@/app';
@@ -27,7 +28,7 @@ async function assignedBooking() {
   await createAmbulance({ vehicleNumber: 'TS09EA4242', type: 'BLS' });
   const bookingId = await createBookingRow({ patientName: 'Kiran Rao' });
   const res = await request(app).post(`/api/bookings/${bookingId}/assign`);
-  expect(res.status).toBe(200);
+  expect(res.status).toBe(StatusCodes.OK);
   return bookingId;
 }
 
@@ -52,7 +53,9 @@ describe('events are written to the outbox with the booking change', () => {
   it('completing writes booking.completed; the intermediate moves write nothing', async () => {
     const bookingId = await assignedBooking();
     for (const status of ['en_route', 'at_pickup', 'to_hospital', 'completed']) {
-      expect((await request(app).patch(`/api/bookings/${bookingId}/status`).send({ status })).status).toBe(200);
+      expect((await request(app).patch(`/api/bookings/${bookingId}/status`).send({ status })).status).toBe(
+        StatusCodes.OK,
+      );
     }
 
     expect((await outboxRows()).map((r) => r.event_type)).toEqual(['booking.assigned', 'booking.completed']);
@@ -67,7 +70,7 @@ describe('events are written to the outbox with the booking change', () => {
 
   it('a failed assignment writes no event (it rolls back with the transaction)', async () => {
     const bookingId = await createBookingRow(); // no ambulances exist
-    expect((await request(app).post(`/api/bookings/${bookingId}/assign`)).status).toBe(409);
+    expect((await request(app).post(`/api/bookings/${bookingId}/assign`)).status).toBe(StatusCodes.CONFLICT);
 
     expect(await outboxRows()).toEqual([]);
   });

@@ -1,3 +1,4 @@
+import { StatusCodes } from 'http-status-codes';
 import request from 'supertest';
 
 import { createApp } from '@/app';
@@ -42,18 +43,18 @@ describe('PATCH /api/bookings/:id/status: full lifecycle', () => {
       });
     const id: string = created.body.id;
 
-    expect((await request(app).post(`/api/bookings/${id}/assign`)).status).toBe(200);
+    expect((await request(app).post(`/api/bookings/${id}/assign`)).status).toBe(StatusCodes.OK);
     expect(await ambulanceStatus(ambulance.id)).toBe('busy');
 
     for (const next of ['en_route', 'at_pickup', 'to_hospital'] as const) {
       const res = await moveTo(id, next);
-      expect(res.status).toBe(200);
+      expect(res.status).toBe(StatusCodes.OK);
       expect(res.body.status).toBe(next);
       expect(await ambulanceStatus(ambulance.id)).toBe('busy');
     }
 
     const done = await moveTo(id, 'completed');
-    expect(done.status).toBe(200);
+    expect(done.status).toBe(StatusCodes.OK);
     expect(done.body).toMatchObject({ status: 'completed', allowedTransitions: [] });
     expect(await ambulanceStatus(ambulance.id)).toBe('available');
 
@@ -77,7 +78,7 @@ describe('PATCH /api/bookings/:id/status: full lifecycle', () => {
     const next = await createBookingRow();
     const res = await request(app).post(`/api/bookings/${next}/assign`);
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(StatusCodes.OK);
     expect(res.body.ambulance.id).toBe(ambulanceId);
   });
 });
@@ -88,7 +89,7 @@ describe('PATCH /api/bookings/:id/status: cancelling', () => {
 
     const res = await moveTo(bookingId, 'cancelled');
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(StatusCodes.OK);
     expect(res.body.status).toBe('cancelled');
     expect(await ambulanceStatus(ambulanceId)).toBe('available');
   });
@@ -98,7 +99,7 @@ describe('PATCH /api/bookings/:id/status: cancelling', () => {
 
     const res = await moveTo(bookingId, 'cancelled');
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(StatusCodes.OK);
     expect(res.body).toMatchObject({ status: 'cancelled', ambulance: null });
   });
 
@@ -107,7 +108,7 @@ describe('PATCH /api/bookings/:id/status: cancelling', () => {
 
     const res = await moveTo(bookingId, 'cancelled');
 
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(StatusCodes.CONFLICT);
     expect(res.body.error).toMatchObject({
       code: 'INVALID_TRANSITION',
       message: 'Cannot move booking from to_hospital to cancelled. Allowed: completed.',
@@ -126,7 +127,7 @@ describe('PATCH /api/bookings/:id/status: rejected moves', () => {
 
     const res = await moveTo(bookingId, to);
 
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(StatusCodes.CONFLICT);
     expect(res.body.error.code).toBe('INVALID_TRANSITION');
     const { rows } = await pool.query('SELECT status FROM bookings WHERE id = $1', [bookingId]);
     expect(rows[0].status).toBe(from);
@@ -144,7 +145,7 @@ describe('PATCH /api/bookings/:id/status: rejected moves', () => {
 
     const res = await moveTo(bookingId, 'en_route');
 
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(StatusCodes.CONFLICT);
     expect(res.body.error.message).toBe(`Cannot move booking from ${status} to en_route. ${status} is a final status.`);
   });
 
@@ -154,15 +155,17 @@ describe('PATCH /api/bookings/:id/status: rejected moves', () => {
 
     const res = await moveTo(bookingId, 'assigned');
 
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(StatusCodes.CONFLICT);
     expect(res.body.error.message).toBe(`Use POST /api/bookings/${bookingId}/assign to assign an ambulance`);
   });
 
   it('returns 400 for an unknown status or missing body, 404 for an unknown booking', async () => {
     const bookingId = await createBookingRow();
-    expect((await moveTo(bookingId, 'flying')).status).toBe(400);
-    expect((await request(app).patch(`/api/bookings/${bookingId}/status`).send({})).status).toBe(400);
-    expect((await moveTo('3f0b8f9e-2a8e-4c1e-9d3b-5b0f6f7a1c2d', 'cancelled')).status).toBe(404);
+    expect((await moveTo(bookingId, 'flying')).status).toBe(StatusCodes.BAD_REQUEST);
+    expect((await request(app).patch(`/api/bookings/${bookingId}/status`).send({})).status).toBe(
+      StatusCodes.BAD_REQUEST,
+    );
+    expect((await moveTo('3f0b8f9e-2a8e-4c1e-9d3b-5b0f6f7a1c2d', 'cancelled')).status).toBe(StatusCodes.NOT_FOUND);
   });
 });
 
@@ -178,13 +181,13 @@ describe('PATCH /api/bookings/:id/status: concurrent requests', () => {
       'SELECT from_status, to_status FROM booking_status_history WHERE booking_id = $1 ORDER BY id',
       [bookingId],
     );
-    if (a.status === 200 && b.status === 200) {
+    if (a.status === StatusCodes.OK && b.status === StatusCodes.OK) {
       expect(rows).toEqual([
         { from_status: 'assigned', to_status: 'en_route' },
         { from_status: 'en_route', to_status: 'cancelled' },
       ]);
     } else {
-      expect([a.status, b.status].sort()).toEqual([200, 409]);
+      expect([a.status, b.status].sort()).toEqual([StatusCodes.OK, StatusCodes.CONFLICT]);
       expect(rows).toEqual([{ from_status: 'assigned', to_status: 'cancelled' }]);
     }
   });
@@ -194,7 +197,7 @@ describe('PATCH /api/bookings/:id/status: concurrent requests', () => {
 
     const [a, b] = await Promise.all([moveTo(bookingId, 'at_pickup'), moveTo(bookingId, 'at_pickup')]);
 
-    expect([a.status, b.status].sort()).toEqual([200, 409]);
+    expect([a.status, b.status].sort()).toEqual([StatusCodes.OK, StatusCodes.CONFLICT]);
     const history = await pool.query(
       `SELECT count(*)::int AS n FROM booking_status_history WHERE booking_id = $1 AND to_status = 'at_pickup'`,
       [bookingId],
