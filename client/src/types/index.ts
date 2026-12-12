@@ -52,3 +52,16 @@ export type CreateBookingInput = {
 };
 
 export type FieldIssue = { field: string; issue: string };
+
+/** GET /api/reports/daily-summary: bookings created on one day (IST). */
+export type DailySummary = {
+  date: string; // YYYY-MM-DD
+  timezone: string;
+  totalBookings: number;
+  /** Every status is present, 0 when there were none. */
+  byStatus: Record<BookingStatus, number>;
+  /** null when no booking created that day has reached the pickup yet. */
+  averageMinutesRequestedToPickup: number | null;
+  /** How many bookings the average is based on. */
+  pickupsMeasured: number;
+};

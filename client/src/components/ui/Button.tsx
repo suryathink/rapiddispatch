@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes } from 'react';
 import styles from './Button.module.scss';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
+  variant?: 'primary' | 'brand' | 'secondary' | 'ghost' | 'link-danger';
   size?: 'sm' | 'md';
   /** Shows a spinner and disables the button while a request is in flight. */
   loading?: boolean;

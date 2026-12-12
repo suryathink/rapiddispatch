@@ -1,3 +1,4 @@
+@use 'sass:map';
 @use '@/styles/tokens' as *;
 
 @mixin focus-ring($color: #2563eb) {
@@ -9,16 +10,15 @@
   background: $surface;
   border: 1px solid $border;
   border-radius: $radius;
-  box-shadow: $shadow-card;
 }
 
 @mixin section-title {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: $ink-soft;
+  color: $ink;
 }
 
 // Generates `&[data-<attr>='<key>'] { <property>: <color> }` for every entry of a colour map.

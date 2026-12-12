@@ -2,16 +2,9 @@
 @use '@/styles/mixins' as *;
 
 .form {
-  @include panel;
-
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-}
-
-.title {
-  @include section-title;
+  gap: 14px;
 }
 
 .field {
@@ -28,7 +21,7 @@
 
   input {
     width: 100%;
-    padding: 8px 10px;
+    padding: 9px 11px;
     border: 1px solid $border-strong;
     border-radius: $radius-sm;
     background: $surface;
@@ -72,8 +65,17 @@
   gap: 8px;
 }
 
-.random {
-  margin-top: 6px;
+.locationFooter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.area {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: $ink-soft;
 }
 
 // Priority as a segmented control built from real radio inputs (keyboard and screen reader friendly).

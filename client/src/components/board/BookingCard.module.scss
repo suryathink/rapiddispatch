@@ -1,20 +1,19 @@
+@use 'sass:map';
 @use '@/styles/tokens' as *;
 @use '@/styles/mixins' as *;
 
 .card {
   @include panel;
-  @include color-by(priority, $priority-colors);
 
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 12px;
-  border-left: 4px solid var(--accent);
+  gap: 12px;
+  padding: 14px;
+  box-shadow: $shadow-card;
 
-  // Critical cards stand out: red border all round and a red tint.
+  // Critical cards stand out with a red outline.
   &[data-priority='critical'] {
-    border-color: map-get($priority-colors, critical);
-    background: tint(map-get($priority-colors, critical), 5%);
+    border-color: color-mix(in srgb, #{map.get($priority-colors, critical)} 45%, transparent);
   }
 }
 
@@ -22,39 +21,47 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 }
 
 .time {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   color: $muted;
 }
 
 .name {
-  font-size: 1rem;
+  margin: 0;
+  font-size: 1.05rem;
   font-weight: 700;
   line-height: 1.25;
 }
 
 .phone {
-  font-family: $font-mono;
-  font-size: 0.8rem;
-  color: $ink-soft;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  color: $muted;
 }
 
-.details {
+.route {
   display: grid;
-  gap: 2px;
-  margin: 2px 0 0;
-  font-size: 0.82rem;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.88rem;
 
   div {
     display: flex;
-    gap: 6px;
+    gap: 10px;
   }
 
   dt {
     flex-shrink: 0;
-    width: 44px;
+    width: 42px;
+    padding-top: 1px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
     color: $muted;
   }
 
@@ -64,31 +71,37 @@
   }
 }
 
-.coords {
-  font-family: $font-mono;
-  font-size: 0.78rem;
+.waiting {
+  padding: 9px 12px;
+  border-radius: $radius-sm;
+  background: $warning-bg;
+  font-size: 0.85rem;
+  color: $warning-ink;
 }
 
+// Vehicle and type stay on one line; the note on the right wraps within its own space if narrow.
 .ambulance {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 2px;
-  padding: 6px 8px;
+  gap: 8px;
+  padding: 9px 12px;
   border-radius: $radius-sm;
-  background: $canvas;
+  background: $subtle-bg;
 }
 
 .vehicle {
+  white-space: nowrap;
   font-family: $font-mono;
-  font-size: 0.82rem;
-  font-weight: 700;
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
-.eta {
+.note {
+  min-width: 0;
   margin-left: auto;
-  font-size: 0.78rem;
+  text-align: right;
+  line-height: 1.25;
+  font-size: 0.82rem;
   font-weight: 600;
-  color: map-get($status-colors, assigned);
+  color: $ink;
 }

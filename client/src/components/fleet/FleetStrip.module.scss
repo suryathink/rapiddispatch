@@ -1,0 +1,69 @@
+@use '@/styles/tokens' as *;
+@use '@/styles/mixins' as *;
+
+.fleet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+
+  h2 {
+    @include section-title;
+  }
+}
+
+.counts {
+  font-size: 0.85rem;
+  color: $ink-soft;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid $border;
+  border-radius: $radius-sm;
+  background: $surface;
+  font-size: 0.85rem;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: $border-strong;
+
+  [data-status='available'] > & {
+    background: $success;
+  }
+
+  [data-status='busy'] > & {
+    background: #a8a29e;
+  }
+}
+
+.vehicle {
+  font-family: $font-mono;
+  font-weight: 600;
+}
+
+.type {
+  font-family: $font-mono;
+  font-size: 0.78rem;
+  color: $ink-soft;
+}

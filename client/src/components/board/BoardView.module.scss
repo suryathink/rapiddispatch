@@ -1,0 +1,60 @@
+@use '@/styles/tokens' as *;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: -8px;
+}
+
+.title {
+  font-size: 1.9rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.subtitle {
+  margin-top: 4px;
+  color: $ink-soft;
+}
+
+// Segmented control: All / Critical / Urgent / Normal.
+.filter {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  background: $column-bg;
+
+  button {
+    padding: 6px 16px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: $ink-soft;
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      background: $surface;
+      color: $ink;
+      font-weight: 600;
+      box-shadow: $shadow-card;
+    }
+  }
+}
+
+.status {
+  padding: 48px;
+  text-align: center;
+  color: $muted;
+}

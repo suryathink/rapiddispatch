@@ -1,0 +1,206 @@
+@use 'sass:map';
+@use '@/styles/tokens' as *;
+@use '@/styles/mixins' as *;
+
+// Board colours for the active statuses, plus the two final ones that never appear on the board.
+$summary-colors: map.merge(
+  $status-colors,
+  (
+    completed: #6b665f,
+    cancelled: #b91c1c,
+  )
+);
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 6px;
+}
+
+.title {
+  font-size: 1.9rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.subtitle {
+  margin-top: 4px;
+  color: $ink-soft;
+}
+
+.date {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border: 1px solid $border;
+  border-radius: $radius-sm;
+  background: $surface;
+
+  span {
+    font-size: 0.8rem;
+    color: $muted;
+  }
+
+  input {
+    border: 0;
+    background: transparent;
+    font-weight: 600;
+  }
+}
+
+.message {
+  color: $muted;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.stat {
+  @include panel;
+
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 22px;
+}
+
+.label {
+  font-size: 0.88rem;
+  color: $ink-soft;
+}
+
+.value {
+  font-size: 2.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+
+  small {
+    font-size: 1rem;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+}
+
+.hint {
+  font-size: 0.8rem;
+  color: $muted;
+}
+
+.panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel {
+  @include panel;
+
+  padding: 22px;
+
+  h3 {
+    @include section-title;
+  }
+}
+
+.panelNote {
+  margin-top: 4px;
+  font-size: 0.88rem;
+  color: $ink-soft;
+}
+
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 10px 100px 1fr 32px;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9rem;
+
+    @each $status, $color in $summary-colors {
+      &[data-status='#{$status}'] {
+        --bar: #{$color};
+      }
+    }
+  }
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--bar);
+}
+
+.track {
+  height: 10px;
+  border-radius: 999px;
+  background: $subtle-bg;
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--bar);
+}
+
+.count {
+  text-align: right;
+  font-weight: 700;
+}
+
+.split {
+  height: 12px;
+  margin: 16px 0 8px;
+  border-radius: 999px;
+  background: #a8a29e;
+  overflow: hidden;
+}
+
+.free {
+  display: block;
+  height: 100%;
+  background: $success;
+  border-right: 2px solid $surface;
+}
+
+.types {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-top: 1px solid $border;
+    font-size: 0.9rem;
+  }
+}

@@ -70,7 +70,7 @@ export function BookingActions({ booking, onChanged }: Props) {
   return (
     <div className={styles.actions}>
       {booking.status === 'requested' && (
-        <Button variant="primary" size="sm" onClick={assign} loading={pending === 'assign'} disabled={busy}>
+        <Button variant="primary" onClick={assign} loading={pending === 'assign'} disabled={busy}>
           {ACTION_LABELS.assigned}
         </Button>
       )}
@@ -78,7 +78,6 @@ export function BookingActions({ booking, onChanged }: Props) {
         <Button
           key={status}
           variant="primary"
-          size="sm"
           onClick={() => moveTo(status)}
           loading={pending === status}
           disabled={busy}
@@ -88,7 +87,7 @@ export function BookingActions({ booking, onChanged }: Props) {
       ))}
       {canCancel && (
         <Button
-          variant="ghost"
+          variant="link-danger"
           size="sm"
           className={styles.cancel}
           onClick={() => moveTo('cancelled')}

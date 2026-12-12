@@ -1,25 +1,38 @@
+@use 'sass:map';
 @use '@/styles/tokens' as *;
-@use '@/styles/mixins' as *;
 
 .badge {
-  @include color-by(tone, $priority-colors);
-  @include color-by(tone, $ambulance-type-colors);
-
-  --accent: #{$muted};
-
   display: inline-block;
-  padding: 1px 8px;
+  padding: 2px 9px;
   border-radius: 999px;
-  border: 1px solid var(--accent);
-  color: var(--accent);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
+  white-space: nowrap;
 
-  // Critical is the one badge that should shout.
+  // Priorities: critical is solid red (it should shout), the others are pale pills.
   &[data-tone='critical'] {
-    background: var(--accent);
+    background: map.get($priority-colors, critical);
     color: #fff;
+  }
+
+  @each $priority, $tint in $priority-tints {
+    &[data-tone='#{$priority}'] {
+      background: $tint;
+      color: map.get($priority-colors, $priority);
+    }
+  }
+
+  // Ambulance types: a small outlined tag, as on the fleet chips.
+  &[data-tone='ALS'],
+  &[data-tone='BLS'],
+  &[data-tone='neutral'] {
+    padding: 1px 6px;
+    border: 1px solid $border-strong;
+    border-radius: 5px;
+    background: $surface;
+    color: $ink-soft;
+    letter-spacing: 0.02em;
   }
 }

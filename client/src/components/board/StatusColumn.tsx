@@ -11,14 +11,12 @@ type Props = {
 };
 
 export function StatusColumn({ status, bookings, onChanged }: Props) {
-  const criticalCount = bookings.filter((b) => b.priority === 'critical').length;
-
   return (
     <section className={styles.column} data-status={status} aria-labelledby={`column-${status}`}>
       <header className={styles.header}>
-        <h2 id={`column-${status}`}>{STATUS_LABELS[status]}</h2>
+        <span className={styles.dot} aria-hidden="true" />
+        <h3 id={`column-${status}`}>{STATUS_LABELS[status]}</h3>
         <span className={styles.count}>{bookings.length}</span>
-        {criticalCount > 0 && <span className={styles.critical}>{criticalCount} critical</span>}
       </header>
       <div className={styles.cards}>
         {bookings.length === 0 ? (

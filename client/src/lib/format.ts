@@ -1,3 +1,5 @@
+import { AREAS } from '@/lib/constants';
+
 /** '9876543210' → '98XXXXXX10'. The board is on a shared screen, so phone numbers are masked. */
 export function maskPhone(phone: string): string {
   if (phone.length <= 4) return phone;
@@ -30,4 +32,34 @@ export function timeAgo(iso: string, now: number = Date.now()): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   return rest === 0 ? `${hours} h ago` : `${hours} h ${rest} min ago`;
+}
+
+/**
+ * Name of the known area closest to a point. Plain degree differences are accurate enough to pick
+ * the nearest neighbourhood inside one city.
+ */
+export function nearestArea(lat: number, lng: number): string {
+  let best = AREAS[0]!;
+  let bestDistance = Infinity;
+  for (const area of AREAS) {
+    const distance = (area.lat - lat) ** 2 + (area.lng - lng) ** 2;
+    if (distance < bestDistance) {
+      best = area;
+      bestDistance = distance;
+    }
+  }
+  return best.name;
+}
+
+/** "just now", "12s ago", "3 min ago": for the live indicator. */
+export function secondsAgo(date: Date, now: number = Date.now()): string {
+  const seconds = Math.max(0, Math.round((now - date.getTime()) / 1000));
+  if (seconds < 2) return 'just now';
+  if (seconds < 60) return `${seconds}s ago`;
+  return `${Math.floor(seconds / 60)} min ago`;
+}
+
+/** Today's date in the given time zone as YYYY-MM-DD ('en-CA' formats dates that way). */
+export function todayIn(timeZone: string, now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone }).format(now);
 }

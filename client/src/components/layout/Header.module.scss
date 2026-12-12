@@ -1,14 +1,16 @@
 @use '@/styles/tokens' as *;
 
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   height: $header-height;
-  flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 32px;
-  padding: 0 20px;
-  background: $ink;
-  color: #fff;
+  gap: 28px;
+  padding: 0 32px;
+  background: $surface;
+  border-bottom: 1px solid $border;
 }
 
 .brand {
@@ -18,49 +20,50 @@
 
   h1 {
     font-size: 1.15rem;
+    font-weight: 700;
     letter-spacing: -0.01em;
   }
 
   p {
     font-size: 0.78rem;
-    color: #94a3b8;
+    color: $muted;
   }
 }
 
 .logo {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
   background: $brand;
-  font-size: 1.6rem;
-  font-weight: 800;
+  color: #fff;
+  font-size: 1.7rem;
+  font-weight: 700;
   line-height: 1;
 }
 
-.stats {
+.tabs {
   display: flex;
-  gap: 24px;
-  margin-left: auto;
+  gap: 4px;
 }
 
-.stat {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
+.tab {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: $radius-sm;
+  background: transparent;
+  font-weight: 600;
+  color: $ink-soft;
+  cursor: pointer;
 
-  strong {
-    font-size: 1.3rem;
+  &:hover {
+    background: $subtle-bg;
   }
 
-  span {
-    font-size: 0.8rem;
-    color: #94a3b8;
-  }
-
-  &[data-alert] strong {
-    color: #f87171;
+  &[aria-current='page'] {
+    background: $ink;
+    color: #fff;
   }
 }
 
@@ -68,25 +71,22 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 210px;
-  font-size: 0.8rem;
-  color: #cbd5e1;
+  margin-left: auto;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: $success;
 
   &[data-state='error'] {
-    color: #fca5a5;
+    color: $danger;
   }
 }
 
-.pulse {
+.dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #22c55e;
+  background: currentColor;
   animation: pulse 2s ease-in-out infinite;
-
-  [data-state='error'] > & {
-    background: #ef4444;
-  }
 }
 
 @keyframes pulse {
@@ -95,7 +95,13 @@
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 760px) {
+  .header {
+    gap: 12px;
+    padding: 0 16px;
+  }
+
+  .brand p,
   .live {
     display: none;
   }

@@ -1,4 +1,12 @@
-import type { Ambulance, Booking, BookingPage, BookingStatus, CreateBookingInput, FieldIssue } from '@/types';
+import type {
+  Ambulance,
+  Booking,
+  BookingPage,
+  BookingStatus,
+  CreateBookingInput,
+  DailySummary,
+  FieldIssue,
+} from '@/types';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api';
 
@@ -74,4 +82,8 @@ export const api = {
 
   updateStatus: (bookingId: number, status: BookingStatus) =>
     request<Booking>(`/bookings/${bookingId}/status`, { method: 'PATCH', body: { status } }),
+
+  /** date is YYYY-MM-DD in IST. */
+  getDailySummary: (date: string, signal?: AbortSignal) =>
+    request<DailySummary>(`/reports/daily-summary?date=${encodeURIComponent(date)}`, { signal }),
 };

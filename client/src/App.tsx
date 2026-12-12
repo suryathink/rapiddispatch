@@ -1,55 +1,81 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 
 import styles from './App.module.scss';
-import { AmbulanceList } from './components/ambulances/AmbulanceList';
-import { Board } from './components/board/Board';
+import { BoardView } from './components/board/BoardView';
 import { CreateBookingForm } from './components/bookings/CreateBookingForm';
-import { Header } from './components/layout/Header';
+import { Header, type View } from './components/layout/Header';
+import { DailySummary } from './components/reports/DailySummary';
+import { Modal } from './components/ui/Modal';
 import { useAmbulances } from './hooks/useAmbulances';
 import { useBookings } from './hooks/useBookings';
+import { useDailySummary } from './hooks/useDailySummary';
+import { REPORT_TIMEZONE } from './lib/constants';
+import { todayIn } from './lib/format';
 
+/** Two pages (Board and Summary) switched by the header tabs; no router needed for a single screen app. */
 export default function App() {
+  const [view, setView] = useState<View>('board');
+  const [bookingFormOpen, setBookingFormOpen] = useState(false);
+
   const bookings = useBookings();
   const ambulances = useAmbulances();
+  const today = todayIn(REPORT_TIMEZONE);
+  const [summaryDate, setSummaryDate] = useState(today);
+  const summary = useDailySummary(summaryDate);
+
   const { refetch: refetchBookings } = bookings;
   const { refetch: refetchAmbulances } = ambulances;
+  const { refetch: refetchSummary } = summary;
 
-  // After any change, refresh both right away instead of waiting for the next poll.
+  // After any change, refresh everything right away instead of waiting for the next poll.
   const refreshAll = useCallback(() => {
     refetchBookings();
     refetchAmbulances();
-  }, [refetchBookings, refetchAmbulances]);
+    refetchSummary();
+  }, [refetchBookings, refetchAmbulances, refetchSummary]);
 
-  const activeBookings = bookings.data ?? [];
-  const criticalWaiting = activeBookings.filter((b) => b.priority === 'critical' && b.status === 'requested').length;
+  const closeBookingForm = useCallback(() => setBookingFormOpen(false), []);
 
   return (
     <div className={styles.app}>
       <Header
-        activeCount={activeBookings.length}
-        criticalWaiting={criticalWaiting}
+        view={view}
+        onViewChange={setView}
+        onNewBooking={() => setBookingFormOpen(true)}
         lastUpdated={bookings.lastUpdated}
         connectionError={bookings.error}
       />
 
       <main className={styles.main}>
-        <section className={styles.boardArea} aria-label="Active bookings">
-          {bookings.isLoading ? (
-            <p className={styles.status}>Loading bookings…</p>
-          ) : bookings.error && !bookings.data ? (
-            <p className={styles.status} role="alert">
-              Could not load bookings: {bookings.error.message}
-            </p>
-          ) : (
-            <Board bookings={activeBookings} onChanged={refreshAll} />
-          )}
-        </section>
-
-        <aside className={styles.sidebar}>
-          <CreateBookingForm onCreated={refreshAll} />
-          <AmbulanceList ambulances={ambulances.data} bookings={activeBookings} error={ambulances.error} />
-        </aside>
+        {view === 'board' ? (
+          <BoardView
+            bookings={bookings.data}
+            bookingsLoading={bookings.isLoading}
+            bookingsError={bookings.error}
+            ambulances={ambulances.data}
+            ambulancesError={ambulances.error}
+            onChanged={refreshAll}
+          />
+        ) : (
+          <DailySummary
+            date={summaryDate}
+            maxDate={today}
+            onDateChange={setSummaryDate}
+            summary={summary.data}
+            error={summary.error}
+            ambulances={ambulances.data}
+          />
+        )}
       </main>
+
+      <Modal open={bookingFormOpen} title="New booking" onClose={closeBookingForm}>
+        <CreateBookingForm
+          onCreated={() => {
+            refreshAll();
+            closeBookingForm();
+          }}
+        />
+      </Modal>
     </div>
   );
 }

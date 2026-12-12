@@ -1,7 +1,7 @@
 import { BookingActions } from '@/components/bookings/BookingActions';
 import { Badge } from '@/components/ui/Badge';
 import { PRIORITY_LABELS } from '@/lib/constants';
-import { maskPhone, timeAgo } from '@/lib/format';
+import { maskPhone, nearestArea, timeAgo } from '@/lib/format';
 import type { Booking } from '@/types';
 
 import styles from './BookingCard.module.scss';
@@ -11,7 +11,20 @@ type Props = {
   onChanged: () => void;
 };
 
+/** The line under the ambulance: ETA while it is on its way, then where the trip is at. */
+function tripNote(booking: Booking): string | null {
+  if ((booking.status === 'assigned' || booking.status === 'en_route') && booking.etaMinutes !== null) {
+    return `ETA ${booking.etaMinutes} min`;
+  }
+  if (booking.status === 'at_pickup') return 'On scene';
+  if (booking.status === 'to_hospital') return 'Patient on board';
+  return null;
+}
+
 export function BookingCard({ booking, onChanged }: Props) {
+  const { lat, lng } = booking.pickup;
+  const note = tripNote(booking);
+
   return (
     <article
       className={styles.card}
@@ -25,30 +38,30 @@ export function BookingCard({ booking, onChanged }: Props) {
         </time>
       </header>
 
-      <h3 className={styles.name}>{booking.patientName}</h3>
-      <p className={styles.phone}>{maskPhone(booking.phone)}</p>
+      <div>
+        <h4 className={styles.name}>{booking.patientName}</h4>
+        <p className={styles.phone}>{maskPhone(booking.phone)}</p>
+      </div>
 
-      <dl className={styles.details}>
+      <dl className={styles.route}>
+        <div>
+          <dt>From</dt>
+          <dd title={`${lat.toFixed(4)}, ${lng.toFixed(4)}`}>{nearestArea(lat, lng)}</dd>
+        </div>
         <div>
           <dt>To</dt>
           <dd>{booking.destinationHospital}</dd>
         </div>
-        <div>
-          <dt>Pickup</dt>
-          <dd className={styles.coords}>
-            {booking.pickup.lat.toFixed(4)}, {booking.pickup.lng.toFixed(4)}
-          </dd>
-        </div>
       </dl>
 
-      {booking.ambulance && (
+      {booking.ambulance ? (
         <div className={styles.ambulance}>
           <span className={styles.vehicle}>{booking.ambulance.vehicleNumber}</span>
           <Badge tone={booking.ambulance.type}>{booking.ambulance.type}</Badge>
-          {booking.etaMinutes !== null && booking.status === 'assigned' && (
-            <span className={styles.eta}>ETA ~{booking.etaMinutes} min</span>
-          )}
+          {note && <span className={styles.note}>{note}</span>}
         </div>
+      ) : (
+        booking.status === 'requested' && <p className={styles.waiting}>Waiting for an ambulance</p>
       )}
 
       <BookingActions booking={booking} onChanged={onChanged} />

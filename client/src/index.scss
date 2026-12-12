@@ -10,6 +10,7 @@
 :root {
   font-family: $font-sans;
   font-size: 15px;
+  font-variant-numeric: tabular-nums;
   line-height: 1.45;
   color: $ink;
   background: $canvas;
@@ -38,4 +39,14 @@ select {
 
 :focus-visible {
   @include focus-ring;
+}
+
+// Text for screen readers only (e.g. an ambulance's status next to its coloured dot).
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

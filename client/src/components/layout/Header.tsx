@@ -1,13 +1,32 @@
+import { Button } from '@/components/ui/Button';
+import { useNow } from '@/hooks/useNow';
+import { secondsAgo } from '@/lib/format';
+
 import styles from './Header.module.scss';
 
+export type View = 'board' | 'summary';
+
+const TABS: { view: View; label: string }[] = [
+  { view: 'board', label: 'Board' },
+  { view: 'summary', label: 'Summary' },
+];
+
 type Props = {
-  activeCount: number;
-  criticalWaiting: number;
+  view: View;
+  onViewChange: (view: View) => void;
+  onNewBooking: () => void;
+  /** When the board data last arrived, for the live indicator. */
   lastUpdated: Date | null;
   connectionError: Error | null;
 };
 
-export function Header({ activeCount, criticalWaiting, lastUpdated, connectionError }: Props) {
+export function Header({ view, onViewChange, onNewBooking, lastUpdated, connectionError }: Props) {
+  const now = useNow();
+
+  let liveText = 'Connecting…';
+  if (connectionError) liveText = 'Connection lost, retrying…';
+  else if (lastUpdated) liveText = `Live, updated ${secondsAgo(lastUpdated, now)}`;
+
   return (
     <header className={styles.header}>
       <div className={styles.brand}>
@@ -16,29 +35,32 @@ export function Header({ activeCount, criticalWaiting, lastUpdated, connectionEr
         </span>
         <div>
           <h1>RapidDispatch</h1>
-          <p>Hyderabad dispatch board</p>
+          <p>Hyderabad control</p>
         </div>
       </div>
 
-      <div className={styles.stats}>
-        <div className={styles.stat}>
-          <strong>{activeCount}</strong>
-          <span>active</span>
-        </div>
-        <div className={styles.stat} data-alert={criticalWaiting > 0 || undefined}>
-          <strong>{criticalWaiting}</strong>
-          <span>critical waiting</span>
-        </div>
-      </div>
+      <nav className={styles.tabs} aria-label="Pages">
+        {TABS.map((tab) => (
+          <button
+            key={tab.view}
+            type="button"
+            className={styles.tab}
+            aria-current={view === tab.view ? 'page' : undefined}
+            onClick={() => onViewChange(tab.view)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </nav>
 
       <div className={styles.live} data-state={connectionError ? 'error' : 'ok'} role="status">
-        <span className={styles.pulse} aria-hidden="true" />
-        {connectionError
-          ? 'Connection lost, retrying…'
-          : lastUpdated
-            ? `Live · updated ${lastUpdated.toLocaleTimeString()}`
-            : 'Connecting…'}
+        <span className={styles.dot} aria-hidden="true" />
+        {liveText}
       </div>
+
+      <Button variant="brand" onClick={onNewBooking}>
+        + New booking
+      </Button>
     </header>
   );
 }

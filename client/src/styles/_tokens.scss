@@ -1,21 +1,26 @@
 // Design tokens shared by every component stylesheet (`@use '@/styles/tokens' as *;`).
 @use 'sass:color';
 
-// Neutrals
-$ink: #0f172a;
-$ink-soft: #475569;
-$muted: #64748b;
-$border: #e2e8f0;
-$border-strong: #cbd5e1;
+// Neutrals: warm greys on an off-white canvas.
+$ink: #1c1917;
+$ink-soft: #44403c;
+$muted: #78716c;
+$border: #e7e2d8;
+$border-strong: #d6cfc2;
 $surface: #ffffff;
-$canvas: #f1f5f9;
+$canvas: #f4f1ea;
+// Board columns and tinted boxes inside cards.
+$column-bg: #ebe6dc;
+$subtle-bg: #f5f2ec;
 
 // Brand: emergency red
 $brand: #dc2626;
 $brand-dark: #b91c1c;
 
-$success: #16a34a;
+$success: #15803d;
 $danger: #dc2626;
+$warning-bg: #fdf3e3;
+$warning-ink: #9a5b13;
 
 // One colour per board column, in trip order.
 $status-colors: (
@@ -28,8 +33,14 @@ $status-colors: (
 
 $priority-colors: (
   critical: #dc2626,
-  urgent: #ea580c,
-  normal: #64748b,
+  urgent: #c2410c,
+  normal: #57534e,
+);
+
+// Pale pill backgrounds for urgent and normal (critical is solid red).
+$priority-tints: (
+  urgent: #fde7d3,
+  normal: #e9e6df,
 );
 
 $ambulance-type-colors: (
@@ -42,8 +53,8 @@ $ambulance-type-colors: (
   @return color.mix($color, #fff, $amount);
 }
 
-$radius: 10px;
-$radius-sm: 6px;
+$radius: 14px;
+$radius-sm: 8px;
 $shadow-card:
   0 1px 2px rgba(15, 23, 42, 0.06),
   0 1px 3px rgba(15, 23, 42, 0.08);
@@ -61,6 +72,5 @@ $font-sans:
   sans-serif;
 $font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
-$header-height: 64px;
-$sidebar-width: 360px;
-$breakpoint-stack: 1100px;
+$header-height: 72px;
+$page-max-width: 1440px;

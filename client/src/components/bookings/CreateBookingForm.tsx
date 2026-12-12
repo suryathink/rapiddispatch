@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/toastContext';
 import { ApiError, api } from '@/lib/api';
 import { HOSPITALS, PRIORITIES, PRIORITY_LABELS, randomHyderabadLocation } from '@/lib/constants';
-import { PHONE_LENGTH, phoneDigits, phoneFromPaste } from '@/lib/format';
+import { PHONE_LENGTH, nearestArea, phoneDigits, phoneFromPaste } from '@/lib/format';
 import type { Priority } from '@/types';
 
 import styles from './CreateBookingForm.module.scss';
@@ -43,11 +43,21 @@ function toNumber(value: string): number | undefined {
   return value.trim() === '' ? undefined : Number(value);
 }
 
+/** "Near Madhapur" once both coordinates are numbers; the API still decides whether they are in range. */
+function areaHint(lat: string, lng: string): string | null {
+  const latNumber = toNumber(lat);
+  const lngNumber = toNumber(lng);
+  if (latNumber === undefined || lngNumber === undefined || Number.isNaN(latNumber) || Number.isNaN(lngNumber)) {
+    return null;
+  }
+  return `Near ${nearestArea(latNumber, lngNumber)}`;
+}
+
 type Props = { onCreated: () => void };
 
 /**
- * Validation is done by the API (one source of truth); its field-level errors are shown
- * under the matching inputs.
+ * Shown inside the "New booking" pop-up. Validation is done by the API (one source of truth);
+ * its field-level errors are shown under the matching inputs.
  */
 export function CreateBookingForm({ onCreated }: Props) {
   const { notify } = useToast();
@@ -79,7 +89,6 @@ export function CreateBookingForm({ onCreated }: Props) {
         priority: form.priority,
       });
       notify('success', `Booking created for ${booking.patientName}.`);
-      setForm(EMPTY_FORM);
       onCreated();
     } catch (err) {
       if (err instanceof ApiError && err.code === 'VALIDATION_ERROR' && err.details.length > 0) {
@@ -113,8 +122,6 @@ export function CreateBookingForm({ onCreated }: Props) {
 
   return (
     <form className={styles.form} onSubmit={handleSubmit} noValidate>
-      <h2 className={styles.title}>New booking</h2>
-
       <div className={styles.field}>
         <label htmlFor="booking-patientName">Patient name</label>
         <input
@@ -169,9 +176,12 @@ export function CreateBookingForm({ onCreated }: Props) {
             {errorFor('lng')}
           </div>
         </div>
-        <Button size="sm" variant="ghost" onClick={fillRandomLocation} className={styles.random}>
-          Random Hyderabad location
-        </Button>
+        <div className={styles.locationFooter}>
+          <Button size="sm" variant="secondary" onClick={fillRandomLocation}>
+            Random Hyderabad location
+          </Button>
+          {areaHint(form.lat, form.lng) && <span className={styles.area}>{areaHint(form.lat, form.lng)}</span>}
+        </div>
       </fieldset>
 
       <div className={styles.field}>
