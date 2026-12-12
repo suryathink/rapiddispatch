@@ -52,12 +52,16 @@ Sign in at <https://console.aws.amazon.com>. In the **region selector** (top rig
 
 ### 1b. Let your computer through the firewall
 
-1. Click `rapiddispatch-db`, then the **Connectivity & security** tab.
-2. Under **Security**, click the security group `rapiddispatch-db-sg`.
-3. Open the **Inbound rules** tab. There should be a rule **PostgreSQL, TCP, 5432** whose source is your IP (`x.x.x.x/32`). The console usually adds it when it creates the group.
-4. If the rule is missing or the IP is wrong: **Edit inbound rules**, then **Add rule**. Set **Type** to **PostgreSQL** and **Source** to **My IP**, then **Save rules**.
+The security group is the database's firewall. It lives in the **EC2** console, not in RDS, so clicking it takes you to a different page.
 
-> Home internet IPs change now and then. If the database suddenly times out, repeat step 4 (edit the rule and pick **My IP** again).
+1. Click your database, then the **Connectivity & security** tab.
+2. On the right, under **Security**, check that **Publicly accessible** says **Yes**. If it says **No**: **Modify**, then **Connectivity**, **Additional configuration**, choose **Publicly accessible**, then **Continue**, **Apply immediately** and **Modify DB instance**.
+3. Under **VPC security groups** (same column), click the group's link (e.g. `rapiddispatch-db-sg (sg-…)` or `default (sg-…)`). This opens **EC2, Security Groups**.
+4. Tick the checkbox of that group in the list. Below the list, open the **Inbound rules** tab. You need a rule **PostgreSQL, TCP, 5432** whose source is your IP (`x.x.x.x/32`).
+   - A rule whose source is another security group (`sg-…`), as in the `default` group, only lets in AWS resources inside that group, **not** your computer. Leave it, and add your own rule.
+5. If your rule is missing or the IP is wrong: **Edit inbound rules**, then **Add rule**. Set **Type** to **PostgreSQL** (the port fills in as 5432) and **Source** to **My IP**, then **Save rules**.
+
+> Home internet IPs change now and then. If the database suddenly times out, repeat step 5 (edit the rule and pick **My IP** again).
 > Never use `0.0.0.0/0` (anyone on the internet) as the source.
 
 ### 1c. Download the RDS certificate
