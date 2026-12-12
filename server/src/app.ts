@@ -20,7 +20,8 @@ export function createApp(queue: QueueHealthCheck = createQueue()) {
 
   app.use(helmet());
   // Only the listed frontends (CORS_ORIGIN) may call the API from a browser.
-  app.use(cors({ origin: env.CORS_ORIGIN }));
+  // exposedHeaders: lets the browser app read these response headers (CORS hides others by default).
+  app.use(cors({ origin: env.CORS_ORIGIN, exposedHeaders: ['Location', 'Idempotent-Replayed'] }));
   app.use(express.json({ limit: '100kb' }));
   app.use(requestLogger);
 

@@ -58,17 +58,45 @@ export type NewBooking = {
   pickupLng: number;
   destinationHospital: string;
   priority: Priority;
+  /** Both null when the request had no Idempotency-Key header. */
+  idempotencyKey: string | null;
+  requestHash: string | null;
 };
+
+/** Name of the UNIQUE constraint on idempotency_key, to recognise its violation (pg error 23505). */
+export const IDEMPOTENCY_KEY_CONSTRAINT = 'bookings_idempotency_key_unique';
 
 /** Inserts a booking in status 'requested'. A new booking never has an ambulance. */
 export async function insertBooking(db: Db, input: NewBooking): Promise<BookingWithAmbulance> {
   const { rows } = await db.query<BookingRow>(
-    `INSERT INTO bookings (patient_name, phone, pickup_lat, pickup_lng, destination_hospital, priority)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO bookings
+       (patient_name, phone, pickup_lat, pickup_lng, destination_hospital, priority, idempotency_key, request_hash)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      RETURNING *, NULL AS ambulance_vehicle_number, NULL AS ambulance_type`,
-    [input.patientName, input.phone, input.pickupLat, input.pickupLng, input.destinationHospital, input.priority],
+    [
+      input.patientName,
+      input.phone,
+      input.pickupLat,
+      input.pickupLng,
+      input.destinationHospital,
+      input.priority,
+      input.idempotencyKey,
+      input.requestHash,
+    ],
   );
   return toBooking(rows[0]!);
+}
+
+/** The booking created earlier with this Idempotency-Key, with the hash of the body it was created from. */
+export async function findBookingByIdempotencyKey(
+  db: Db,
+  idempotencyKey: string,
+): Promise<{ booking: BookingWithAmbulance; requestHash: string } | null> {
+  const { rows } = await db.query<BookingRow & { request_hash: string }>(
+    `${SELECT_BOOKING_WITH_AMBULANCE} WHERE b.idempotency_key = $1`,
+    [idempotencyKey],
+  );
+  return rows[0] ? { booking: toBooking(rows[0]), requestHash: rows[0].request_hash } : null;
 }
 
 export async function findBookingById(db: Db, id: number): Promise<BookingWithAmbulance | null> {

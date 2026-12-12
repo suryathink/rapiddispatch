@@ -5,6 +5,7 @@ import { useToast } from '@/components/ui/toastContext';
 import { ApiError, api } from '@/lib/api';
 import { HOSPITALS, PRIORITIES, PRIORITY_LABELS, randomHyderabadLocation } from '@/lib/constants';
 import { PHONE_LENGTH, nearestArea, phoneDigits, phoneFromPaste } from '@/lib/format';
+import { clearPendingBooking, idempotencyKeyFor } from '@/lib/idempotency';
 import type { Priority } from '@/types';
 
 import styles from './CreateBookingForm.module.scss';
@@ -80,15 +81,25 @@ export function CreateBookingForm({ onCreated }: Props) {
     event.preventDefault();
     setSubmitting(true);
     setErrors({});
+    // Built in a fixed field order: the idempotency fingerprint is computed from this object.
+    const input = {
+      patientName: form.patientName,
+      phone: form.phone,
+      pickup: { lat: toNumber(form.lat), lng: toNumber(form.lng) },
+      destinationHospital: form.destinationHospital,
+      priority: form.priority,
+    };
     try {
-      const booking = await api.createBooking({
-        patientName: form.patientName,
-        phone: form.phone,
-        pickup: { lat: toNumber(form.lat), lng: toNumber(form.lng) },
-        destinationHospital: form.destinationHospital,
-        priority: form.priority,
-      });
-      notify('success', `Booking created for ${booking.patientName}.`);
+      // Same booking submitted again (after a lost response, a refresh…) → same key → no duplicate.
+      const idempotencyKey = await idempotencyKeyFor(input);
+      const { booking, replayed } = await api.createBooking(input, idempotencyKey);
+      clearPendingBooking();
+      notify(
+        'success',
+        replayed
+          ? `This booking was already created: ${booking.patientName} (#${booking.id}).`
+          : `Booking created for ${booking.patientName}.`,
+      );
       onCreated();
     } catch (err) {
       if (err instanceof ApiError && err.code === 'VALIDATION_ERROR' && err.details.length > 0) {
@@ -100,6 +111,8 @@ export function CreateBookingForm({ onCreated }: Props) {
         setErrors(fieldErrors);
         notify('error', 'Please fix the highlighted fields.');
       } else {
+        // A reused key should never happen with this form; start the next attempt with a fresh key.
+        if (err instanceof ApiError && err.code === 'IDEMPOTENCY_KEY_REUSED') clearPendingBooking();
         notify('error', err instanceof ApiError ? err.message : 'Could not create the booking.');
       }
     } finally {

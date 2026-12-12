@@ -11,6 +11,7 @@ export type ErrorCode =
   | 'BOOKING_NOT_ASSIGNABLE'
   | 'NO_AMBULANCE_AVAILABLE'
   | 'CONFLICT'
+  | 'IDEMPOTENCY_KEY_REUSED'
   | 'PAYLOAD_TOO_LARGE'
   | 'SERVICE_BUSY'
   | 'INTERNAL_ERROR';
@@ -36,6 +37,20 @@ export class AppError extends Error {
 export class ValidationError extends AppError {
   constructor(details: FieldIssue[], message = 'Request validation failed') {
     super(StatusCodes.BAD_REQUEST, 'VALIDATION_ERROR', message, details);
+  }
+}
+
+/**
+ * 422: an Idempotency-Key that was already used for a different request body. Returning the earlier
+ * booking would be wrong (it is not what was asked for), and creating a new one would break the key's promise.
+ */
+export class IdempotencyKeyReusedError extends AppError {
+  constructor() {
+    super(
+      StatusCodes.UNPROCESSABLE_ENTITY,
+      'IDEMPOTENCY_KEY_REUSED',
+      'This Idempotency-Key was already used for a different booking. Use a new key for a new booking.',
+    );
   }
 }
 

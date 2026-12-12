@@ -16,13 +16,14 @@ All data is made up.
 2. [Architecture](#architecture)
 3. [Transactional outbox: how SMS notifications are sent](#transactional-outbox-how-sms-notifications-are-sent)
 4. [Assigning an ambulance without race conditions](#assigning-an-ambulance-without-race-conditions)
-5. [Booking statuses](#booking-statuses)
-6. [API](#api)
-7. [Data model](#data-model)
-8. [Frontend](#frontend)
-9. [Tests](#tests)
-10. [Design choices](#design-choices)
-11. [Known gaps and next steps](#known-gaps-and-next-steps)
+5. [Creating a booking exactly once: idempotency keys](#creating-a-booking-exactly-once-idempotency-keys)
+6. [Booking statuses](#booking-statuses)
+7. [API](#api)
+8. [Data model](#data-model)
+9. [Frontend](#frontend)
+10. [Tests](#tests)
+11. [Design choices](#design-choices)
+12. [Known gaps and next steps](#known-gaps-and-next-steps)
 
 ---
 
@@ -239,6 +240,43 @@ The concurrency is tested for real against Postgres: 5 bookings, 1 ambulance, al
 
 ---
 
+## Creating a booking exactly once: idempotency keys
+
+Row locks don't help with **creating** a booking: it is a new row, so there is nothing to lock yet, and two `POST /bookings` requests are simply two INSERTs. The common way to get a duplicate is a **lost response**: the server saves the booking, the response never arrives (network drop, timeout), the dispatcher sees an error and clicks **Create** again. A duplicate booking means two ambulances could be sent to one emergency.
+
+Only the client knows "this is the same request again", so it says so with an `Idempotency-Key` header.
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant API as API
+    participant DB as Postgres
+    B->>API: POST /bookings (Idempotency-Key: K)
+    API->>DB: INSERT booking (idempotency_key K, request_hash H), COMMIT
+    API--xB: 201 (response lost)
+    B->>API: POST /bookings again, same key K
+    API->>DB: SELECT booking WHERE idempotency_key = K
+    API-->>B: 200, the same booking, Idempotent-Replayed: true
+```
+
+**Server:**
+- `bookings.idempotency_key` is `UNIQUE`, stored with `request_hash`: the SHA-256 of the validated booking fields.
+- **Key seen before, same hash:** return that booking with `200` and `Idempotent-Replayed: true`. Nothing new is written.
+- **Key seen before, different hash:** `422 IDEMPOTENCY_KEY_REUSED`. A key belongs to exactly one booking; the server never returns or overwrites a different one.
+- **Two copies at the same moment:** neither has committed yet, so both try to insert. The `UNIQUE` constraint makes the second wait for the first, then fail with `23505`. The service catches exactly that constraint and returns the first booking.
+- **No header:** works as before. The key is optional, so other API clients are unaffected.
+
+**Browser (`client/src/lib/idempotency.ts`):**
+- **One key per booking attempt,** reused for every retry of that attempt: a lost response, a double click, or a page refresh followed by submitting again.
+- **sessionStorage keeps only `{ key, bodyHash, createdAt }`.** `bodyHash` is a SHA-256 fingerprint, so no patient details are stored.
+- **The key is reused only for the exact same booking** (same fingerprint) **and for at most 10 minutes.** A leftover key can never be attached to a different booking; the server's hash check is the safety net if it somehow were.
+- **Cleared as soon as the booking is created.** sessionStorage is per tab and disappears when the tab closes.
+- **On a replay** the dispatcher sees "This booking was already created: Ravi Kumar (#41)" instead of "Booking created".
+
+**What it doesn't cover:** two different dispatchers, or two tabs, entering the same patient. Those are two separate requests, and only a person can tell a duplicate from a second genuine emergency. A "similar active booking exists" warning would be the right tool there, not an automatic block.
+
+---
+
 ## Booking statuses
 
 ```mermaid
@@ -271,7 +309,7 @@ Base path `/api`, JSON everywhere.
 
 | Method | Path | What it does |
 |---|---|---|
-| `POST` | `/bookings` | Create a booking (status `requested`). `201` |
+| `POST` | `/bookings` | Create a booking (status `requested`). `201`. Optional `Idempotency-Key` header: a retry returns the same booking with `200` |
 | `GET` | `/bookings` | List with `?status=requested,assigned` or `?active=true`, `?priority=`, `?page=`, `?limit=` (max 100). Ordered critical → urgent → normal, then oldest first |
 | `GET` | `/bookings/:id` | One booking plus its status history |
 | `POST` | `/bookings/:id/assign` | Assign the best free ambulance (see above) |
@@ -323,7 +361,7 @@ POST /api/bookings
   }
 }
 ```
-Codes: `VALIDATION_ERROR` 400, `NOT_FOUND` 404, `INVALID_TRANSITION` / `BOOKING_NOT_ASSIGNABLE` / `NO_AMBULANCE_AVAILABLE` / `CONFLICT` 409, `SERVICE_BUSY` 503, `INTERNAL_ERROR` 500. Internal details are never sent to the client.
+Codes: `VALIDATION_ERROR` 400, `NOT_FOUND` 404, `INVALID_TRANSITION` / `BOOKING_NOT_ASSIGNABLE` / `NO_AMBULANCE_AVAILABLE` / `CONFLICT` 409, `IDEMPOTENCY_KEY_REUSED` 422, `SERVICE_BUSY` 503, `INTERNAL_ERROR` 500. Internal details are never sent to the client.
 
 ---
 
@@ -354,6 +392,8 @@ erDiagram
         booking_status status
         bigint ambulance_id FK "partial unique while active"
         int eta_minutes
+        text idempotency_key UK "optional, from the client"
+        text request_hash "SHA-256 of the request body"
     }
     booking_status_history {
         bigint id PK
@@ -412,7 +452,7 @@ erDiagram
 ```bash
 docker compose up -d postgres   # tests use a separate database, rapiddispatch_test, created automatically
 cd server
-npm test                        # 214 tests, 18 suites
+npm test                        # 225 tests, 19 suites
 npm run typecheck
 ```
 
@@ -425,6 +465,7 @@ npm run typecheck
 | Lifecycle (integration) | requested → completed frees the ambulance and writes history and outbox rows; invalid moves return 409 |
 | Outbox (integration) | Publish order, no double publish, retry backoff, direct send after 30s, give up after 24h |
 | Consumer | The same event delivered twice = one notification row and one SMS; malformed messages are left for the DLQ |
+| Idempotency (integration) | A retry with the same key returns the same booking; a request racing an uncommitted identical one waits and returns its booking; the same key with a different body gives 422; no key behaves as before |
 | Health, reports, transactions | SQS down shows "degraded"; daily summary in IST; a connection dropped mid-transaction does not crash the worker |
 
 Integration tests run against a real Postgres. Locking behaviour can't be trusted to mocks. The queue is replaced by an in-memory fake that behaves like SQS (messages stay in flight until deleted).
@@ -438,6 +479,7 @@ Client checks: `npm run lint` and `npm run build` in `client/`.
 | Choice | Why |
 |---|---|
 | **Raw SQL with `pg`**, no ORM | The locking (`FOR UPDATE`, `SKIP LOCKED`, lock order, `lock_timeout`) is the core of this app and must be visible and exact. All SQL lives in `queries/*.db.ts`. |
+| **Idempotency key on `POST /bookings`** | A retried request (lost response, double click, refresh) returns the booking it already created. Enforced by a `UNIQUE` column, not by checking first, so it also holds when copies arrive at the same moment. Details [above](#creating-a-booking-exactly-once-idempotency-keys). |
 | **Transactional outbox + idempotent consumer** | Saves the booking and its event atomically. Gives at-least-once delivery without SMS for rolled-back changes, and makes duplicates harmless. Details [above](#transactional-outbox-how-sms-notifications-are-sent). |
 | **SQS, not Kafka** | This is a low-volume task queue: each event has one consumer and needs reliable retries. SQS gives visibility timeouts, a dead-letter queue and long polling with no servers to run, at near-zero cost. Kafka is a replayable log for high-throughput, multi-consumer streams, which is overkill here. If more services need the same events, add SNS fan-out to several SQS queues first. |
 | **No in-memory queue at runtime** | Messages held in one process's memory are lost on restart and invisible to other servers. Development uses LocalStack, a real SQS API. The in-memory queue exists only as a test fake. |
@@ -455,7 +497,7 @@ Client checks: `npm run lint` and `npm run build` in `client/`.
 - **Authentication for dispatchers.** There is none yet. With sequential numeric ids, anyone who can reach the API could step through bookings. Login plus per-request authorisation is the first thing to add. Opaque public ids (e.g. UUIDv7) would be a second layer.
 - **Real-time push.** Server-Sent Events driven by Postgres `LISTEN/NOTIFY` instead of polling.
 - **Geography.** PostGIS with a spatial index instead of a haversine expression over every free ambulance. Live ambulance locations. A hospitals table with coordinates, so a completed trip leaves the ambulance at the hospital rather than its old position, and so there's a real ETA to the hospital.
-- **Idempotency key on `POST /bookings`,** so a retried request cannot create a duplicate booking.
+- **Duplicate warning for separate requests.** Idempotency keys stop retries from creating duplicates, but not two dispatchers entering the same patient. A "similar active booking exists, create anyway?" prompt would cover that.
 - **API contract.** An OpenAPI spec, with client types generated from it.
 - **Operations:**
   - metrics on outbox lag and SQS errors;

@@ -9,6 +9,7 @@ import * as statusService from '@/services/status.service';
 import {
   bookingIdParamsSchema,
   createBookingSchema,
+  idempotencyKeyHeaderSchema,
   listBookingsQuerySchema,
   updateStatusSchema,
 } from '@/validation/bookings.schema';
@@ -37,10 +38,20 @@ export function toBookingResponse(booking: BookingWithAmbulance) {
   };
 }
 
+/**
+ * 201 for a new booking. For a retry with an Idempotency-Key that already created one: 200, the same
+ * booking, and the header Idempotent-Replayed: true, so the client can tell the dispatcher.
+ */
 export async function createBooking(req: Request, res: Response): Promise<void> {
   const input = validate(createBookingSchema, req.body);
-  const booking = await bookingsService.createBooking(input);
-  res.status(StatusCodes.CREATED).location(`/api/bookings/${booking.id}`).json(toBookingResponse(booking));
+  const headers = validate(idempotencyKeyHeaderSchema, { 'Idempotency-Key': req.get('Idempotency-Key') });
+  const { booking, replayed } = await bookingsService.createBooking(input, headers['Idempotency-Key'] ?? null);
+
+  if (replayed) res.set('Idempotent-Replayed', 'true');
+  res
+    .status(replayed ? StatusCodes.OK : StatusCodes.CREATED)
+    .location(`/api/bookings/${booking.id}`)
+    .json(toBookingResponse(booking));
 }
 
 export async function listBookings(req: Request, res: Response): Promise<void> {

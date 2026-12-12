@@ -33,15 +33,23 @@ function isErrorBody(value: unknown): value is ErrorBody {
   return typeof error === 'object' && error !== null && 'message' in error && 'code' in error;
 }
 
-async function request<T>(
-  path: string,
-  options: { method?: string; body?: unknown; signal?: AbortSignal } = {},
-): Promise<T> {
+type RequestOptions = {
+  method?: string;
+  body?: unknown;
+  signal?: AbortSignal;
+  headers?: Record<string, string>;
+};
+
+/** Sends a request and returns the parsed body with the HTTP status; throws ApiError for 4xx/5xx and network failures. */
+async function send<T>(path: string, options: RequestOptions = {}): Promise<{ data: T; status: number }> {
+  const headers: Record<string, string> = { ...options.headers };
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+
   let response: Response;
   try {
     response = await fetch(`${API_URL}${path}`, {
       method: options.method ?? 'GET',
-      headers: options.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      headers,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
       signal: options.signal,
     });
@@ -67,7 +75,11 @@ async function request<T>(
     }
     throw new ApiError(response.status, 'HTTP_ERROR', `Request failed with status ${response.status}`);
   }
-  return body as T;
+  return { data: body as T, status: response.status };
+}
+
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  return (await send<T>(path, options)).data;
 }
 
 export const api = {
@@ -76,7 +88,18 @@ export const api = {
 
   listAmbulances: (signal?: AbortSignal) => request<{ data: Ambulance[] }>('/ambulances', { signal }),
 
-  createBooking: (input: CreateBookingInput) => request<Booking>('/bookings', { method: 'POST', body: input }),
+  /**
+   * idempotencyKey: the same key on every retry of one booking attempt. The API then returns the booking
+   * it already created (200, replayed) instead of a duplicate (201 means newly created).
+   */
+  createBooking: async (input: CreateBookingInput, idempotencyKey: string) => {
+    const { data, status } = await send<Booking>('/bookings', {
+      method: 'POST',
+      body: input,
+      headers: { 'Idempotency-Key': idempotencyKey },
+    });
+    return { booking: data, replayed: status === 200 };
+  },
 
   assignAmbulance: (bookingId: number) => request<Booking>(`/bookings/${bookingId}/assign`, { method: 'POST' }),
 
