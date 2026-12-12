@@ -12,5 +12,5 @@ coverage/
 .vscode/
 .idea/
 
-# Amazon RDS certificate bundle, downloaded per machine (see docs/production-setup.md).
+# Amazon RDS certificate bundle (global-bundle.pem from truststore.pki.rds.amazonaws.com), downloaded per machine.
 server/certs/
