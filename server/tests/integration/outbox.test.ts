@@ -105,7 +105,7 @@ describe('relayOutboxBatch', () => {
     expect(queue.published.map((m) => m.payload.bookingId)).toEqual([first, second]);
     expect(queue.published[0]).toMatchObject({
       type: 'booking.assigned',
-      eventId: expect.any(String),
+      eventId: expect.any(Number),
       occurredAt: expect.any(String),
     });
     const rows = await outboxRows();

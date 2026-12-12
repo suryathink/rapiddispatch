@@ -55,7 +55,7 @@ export async function getBookings(query: ListBookingsQuery): Promise<BookingPage
 }
 
 export async function getBookingWithHistory(
-  id: string,
+  id: number,
 ): Promise<{ booking: BookingWithAmbulance; history: StatusHistoryEntry[] }> {
   const booking = await findBookingById(pool, id);
   if (!booking) {

@@ -18,7 +18,7 @@ import { insertStatusHistory } from '@/queries/statusHistory.db';
  * while another completes): the second request waits, sees the new status and gets a 409.
  * Lock order matches the assign flow (booking first, then ambulance), so the two cannot deadlock.
  */
-export async function updateStatus(bookingId: string, target: BookingStatus): Promise<BookingWithAmbulance> {
+export async function updateStatus(bookingId: number, target: BookingStatus): Promise<BookingWithAmbulance> {
   return withTransaction(async (client) => {
     await setLockTimeout(client);
 

@@ -165,7 +165,7 @@ describe('PATCH /api/bookings/:id/status: rejected moves', () => {
     expect((await request(app).patch(`/api/bookings/${bookingId}/status`).send({})).status).toBe(
       StatusCodes.BAD_REQUEST,
     );
-    expect((await moveTo('3f0b8f9e-2a8e-4c1e-9d3b-5b0f6f7a1c2d', 'cancelled')).status).toBe(StatusCodes.NOT_FOUND);
+    expect((await moveTo('999999999', 'cancelled')).status).toBe(StatusCodes.NOT_FOUND);
   });
 });
 

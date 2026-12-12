@@ -2,7 +2,7 @@ import type { Db } from '@/db/pool';
 import type { Ambulance, AmbulanceStatus, AmbulanceType, Priority } from '@/domain/types';
 
 type AmbulanceRow = {
-  id: string;
+  id: number;
   vehicle_number: string;
   type: AmbulanceType;
   lat: number;
@@ -25,14 +25,14 @@ function toAmbulance(row: AmbulanceRow): Ambulance {
   };
 }
 
-export type AmbulanceWithBooking = Ambulance & { activeBookingId: string | null };
+export type AmbulanceWithBooking = Ambulance & { activeBookingId: number | null };
 
 /**
  * Lists ambulances, optionally filtered by status. For a busy ambulance, activeBookingId is the
  * booking it is serving; the partial unique index guarantees there is at most one.
  */
 export async function listAmbulances(db: Db, status?: AmbulanceStatus): Promise<AmbulanceWithBooking[]> {
-  const { rows } = await db.query<AmbulanceRow & { active_booking_id: string | null }>(
+  const { rows } = await db.query<AmbulanceRow & { active_booking_id: number | null }>(
     `SELECT a.*, b.id AS active_booking_id
      FROM ambulances a
      LEFT JOIN bookings b
@@ -92,7 +92,7 @@ export async function findBestAvailableAmbulanceForUpdate(
  * Marks a locked ambulance busy. The status condition is a second guard: if it was somehow
  * not available, nothing is updated and the caller gets false.
  */
-export async function markAmbulanceBusy(db: Db, ambulanceId: string): Promise<boolean> {
+export async function markAmbulanceBusy(db: Db, ambulanceId: number): Promise<boolean> {
   const result = await db.query(
     `UPDATE ambulances SET status = 'busy', updated_at = now()
      WHERE id = $1 AND status = 'available'`,
@@ -102,6 +102,6 @@ export async function markAmbulanceBusy(db: Db, ambulanceId: string): Promise<bo
 }
 
 /** Frees an ambulance when its booking is completed or cancelled. */
-export async function markAmbulanceAvailable(db: Db, ambulanceId: string): Promise<void> {
+export async function markAmbulanceAvailable(db: Db, ambulanceId: number): Promise<void> {
   await db.query(`UPDATE ambulances SET status = 'available', updated_at = now() WHERE id = $1`, [ambulanceId]);
 }

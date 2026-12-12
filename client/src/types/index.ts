@@ -10,14 +10,14 @@ export type AmbulanceStatus = 'available' | 'busy';
 export type LatLng = { lat: number; lng: number };
 
 export type Booking = {
-  id: string;
+  id: number;
   patientName: string;
   phone: string;
   pickup: LatLng;
   destinationHospital: string;
   priority: Priority;
   status: BookingStatus;
-  ambulance: { id: string; vehicleNumber: string; type: AmbulanceType } | null;
+  ambulance: { id: number; vehicleNumber: string; type: AmbulanceType } | null;
   etaMinutes: number | null;
   /** Moves the API allows from the current status. Buttons are rendered from this list. */
   allowedTransitions: BookingStatus[];
@@ -33,12 +33,12 @@ export type BookingPage = {
 };
 
 export type Ambulance = {
-  id: string;
+  id: number;
   vehicleNumber: string;
   type: AmbulanceType;
   location: LatLng;
   status: AmbulanceStatus;
-  activeBookingId: string | null;
+  activeBookingId: number | null;
   updatedAt: string;
 };
 

@@ -26,7 +26,7 @@ import { insertStatusHistory } from '@/queries/statusHistory.db';
  * Lock order is always booking first, then ambulance (the status flow does the same),
  * so two transactions can never deadlock waiting on each other.
  */
-export async function assignAmbulance(bookingId: string): Promise<BookingWithAmbulance> {
+export async function assignAmbulance(bookingId: number): Promise<BookingWithAmbulance> {
   return withTransaction(async (client) => {
     await setLockTimeout(client);
 

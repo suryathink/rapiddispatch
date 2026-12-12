@@ -45,6 +45,14 @@ describe('POST /api/bookings', () => {
     expect(history.rows).toEqual([{ from_status: null, to_status: 'requested' }]);
   });
 
+  it('returns ids as plain numbers that increase with each new booking', async () => {
+    const first = await request(app).post('/api/bookings').send(validBooking);
+    const second = await request(app).post('/api/bookings').send(validBooking);
+
+    expect(typeof first.body.id).toBe('number');
+    expect(second.body.id).toBeGreaterThan(first.body.id);
+  });
+
   it('returns 400 with field details and writes nothing when input is invalid', async () => {
     const res = await request(app)
       .post('/api/bookings')
@@ -157,14 +165,16 @@ describe('GET /api/bookings/:id', () => {
   });
 
   it('returns 404 for an unknown id', async () => {
-    const res = await request(app).get('/api/bookings/3f0b8f9e-2a8e-4c1e-9d3b-5b0f6f7a1c2d');
+    const res = await request(app).get('/api/bookings/999999999');
     expect(res.status).toBe(StatusCodes.NOT_FOUND);
     expect(res.body.error.code).toBe('NOT_FOUND');
   });
 
   it('returns 400 for a malformed id instead of a database error', async () => {
-    const res = await request(app).get('/api/bookings/not-a-uuid');
+    const res = await request(app).get('/api/bookings/not-a-number');
     expect(res.status).toBe(StatusCodes.BAD_REQUEST);
-    expect(res.body.error.details).toEqual([{ field: 'id', issue: 'must be a valid booking id (uuid)' }]);
+    expect(res.body.error.details).toEqual([
+      { field: 'id', issue: 'must be a valid booking id (a positive whole number)' },
+    ]);
   });
 });

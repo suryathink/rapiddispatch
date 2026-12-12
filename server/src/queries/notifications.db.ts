@@ -9,7 +9,7 @@ import type { Db } from '@/db/pool';
  */
 export async function insertNotificationOnce(
   db: Db,
-  notification: { eventId: string; bookingId: string; message: string },
+  notification: { eventId: number; bookingId: number; message: string },
 ): Promise<boolean> {
   const result = await db.query(
     `INSERT INTO notifications (event_id, booking_id, message)

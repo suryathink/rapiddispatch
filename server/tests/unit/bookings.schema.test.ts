@@ -116,14 +116,21 @@ describe('listBookingsQuerySchema', () => {
 });
 
 describe('bookingIdParamsSchema', () => {
-  it('accepts a uuid', () => {
-    const id = '3f0b8f9e-2a8e-4c1e-9d3b-5b0f6f7a1c2d';
-    expect(validate(bookingIdParamsSchema, { id })).toEqual({ id });
+  it('accepts a positive whole number and converts it to a number', () => {
+    expect(validate(bookingIdParamsSchema, { id: '42' })).toEqual({ id: 42 });
   });
 
-  it('rejects a non-uuid id', () => {
-    expect(issuesFor(bookingIdParamsSchema, { id: '123' })).toEqual([
-      { field: 'id', issue: 'must be a valid booking id (uuid)' },
+  it.each([
+    ['not a number', 'abc'],
+    ['zero', '0'],
+    ['negative', '-1'],
+    ['decimal', '1.5'],
+    ['leading zero', '042'],
+    ['exponent', '1e3'],
+    ['too long (16 digits)', '1234567890123456'],
+  ])('rejects %s', (_label, id) => {
+    expect(issuesFor(bookingIdParamsSchema, { id })).toEqual([
+      { field: 'id', issue: 'must be a valid booking id (a positive whole number)' },
     ]);
   });
 });

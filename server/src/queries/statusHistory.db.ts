@@ -10,7 +10,7 @@ type HistoryRow = {
 /** Records one status change. fromStatus is null for the initial 'requested' entry. */
 export async function insertStatusHistory(
   db: Db,
-  bookingId: string,
+  bookingId: number,
   fromStatus: BookingStatus | null,
   toStatus: BookingStatus,
 ): Promise<void> {
@@ -22,7 +22,7 @@ export async function insertStatusHistory(
 }
 
 /** A booking's status changes, oldest first. id breaks ties when two rows share a timestamp. */
-export async function listStatusHistory(db: Db, bookingId: string): Promise<StatusHistoryEntry[]> {
+export async function listStatusHistory(db: Db, bookingId: number): Promise<StatusHistoryEntry[]> {
   const { rows } = await db.query<HistoryRow>(
     `SELECT from_status, to_status, changed_at
      FROM booking_status_history

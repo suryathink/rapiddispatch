@@ -1,4 +1,8 @@
 -- Core schema: ambulances, bookings and the per-booking status history.
+--
+-- Every table uses a bigint identity key (1, 2, 3 ...): new rows always go at the right-hand end of
+-- the primary key index, which keeps inserts cheap and the index compact (8 bytes per key).
+-- GENERATED ALWAYS means only Postgres assigns ids; an INSERT that sets one by hand is rejected.
 
 CREATE TYPE ambulance_type   AS ENUM ('BLS', 'ALS');
 CREATE TYPE ambulance_status AS ENUM ('available', 'busy');
@@ -8,7 +12,7 @@ CREATE TYPE booking_status   AS ENUM (
 );
 
 CREATE TABLE ambulances (
-  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   vehicle_number text NOT NULL UNIQUE,
   type           ambulance_type NOT NULL,
   lat            double precision NOT NULL CHECK (lat BETWEEN -90 AND 90),
@@ -21,7 +25,7 @@ CREATE TABLE ambulances (
 CREATE INDEX ambulances_status_idx ON ambulances (status);
 
 CREATE TABLE bookings (
-  id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  id                   bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   patient_name         text NOT NULL CHECK (length(btrim(patient_name)) > 0),
   phone                text NOT NULL,
   pickup_lat           double precision NOT NULL CHECK (pickup_lat BETWEEN -90 AND 90),
@@ -29,7 +33,7 @@ CREATE TABLE bookings (
   destination_hospital text NOT NULL CHECK (length(btrim(destination_hospital)) > 0),
   priority             booking_priority NOT NULL,
   status               booking_status NOT NULL DEFAULT 'requested',
-  ambulance_id         uuid REFERENCES ambulances (id),
+  ambulance_id         bigint REFERENCES ambulances (id),
   eta_minutes          integer CHECK (eta_minutes >= 0),
   created_at           timestamptz NOT NULL DEFAULT now(),
   updated_at           timestamptz NOT NULL DEFAULT now(),
@@ -54,8 +58,8 @@ CREATE UNIQUE INDEX bookings_one_active_per_ambulance
   WHERE status IN ('assigned', 'en_route', 'at_pickup', 'to_hospital');
 
 CREATE TABLE booking_status_history (
-  id          bigserial PRIMARY KEY,
-  booking_id  uuid NOT NULL REFERENCES bookings (id),
+  id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  booking_id  bigint NOT NULL REFERENCES bookings (id),
   from_status booking_status,          -- NULL for the initial 'requested' row
   to_status   booking_status NOT NULL,
   changed_at  timestamptz NOT NULL DEFAULT now()

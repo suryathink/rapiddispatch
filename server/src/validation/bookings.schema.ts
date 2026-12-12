@@ -90,9 +90,15 @@ export const listBookingsQuerySchema = z
   });
 export type ListBookingsQuery = z.output<typeof listBookingsQuerySchema>;
 
-/** :id route param. Checked before querying so a malformed id is a 400, not a Postgres error. */
+/**
+ * :id route param, e.g. "42". Checked before querying so a malformed id is a 400, not a Postgres error.
+ * Digits only, no leading zero, at most 15 digits: always a safe JavaScript integer and within bigint.
+ */
 export const bookingIdParamsSchema = z.object({
-  id: z.uuid('must be a valid booking id (uuid)'),
+  id: z
+    .string()
+    .regex(/^[1-9]\d{0,14}$/, 'must be a valid booking id (a positive whole number)')
+    .transform(Number),
 });
 
 /** PATCH /bookings/:id/status body. Whether the move is allowed is checked later, against the current status. */

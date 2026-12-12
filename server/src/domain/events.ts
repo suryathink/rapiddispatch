@@ -5,7 +5,7 @@ export type EventType = (typeof EVENT_TYPES)[number];
 
 /** Everything the notification consumer needs to write the SMS, so it never has to query the API. */
 export type BookingEventPayload = {
-  bookingId: string;
+  bookingId: number;
   patientName: string;
   phone: string;
   destinationHospital: string;
@@ -16,7 +16,7 @@ export type BookingEventPayload = {
 
 /** The message body that goes on the queue. eventId is the outbox row id. */
 export type QueueMessage = {
-  eventId: string;
+  eventId: number;
   type: EventType;
   occurredAt: string; // ISO timestamp
   payload: BookingEventPayload;

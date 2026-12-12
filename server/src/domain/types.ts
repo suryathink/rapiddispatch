@@ -22,7 +22,7 @@ export const AMBULANCE_STATUSES = ['available', 'busy'] as const;
 export type AmbulanceStatus = (typeof AMBULANCE_STATUSES)[number];
 
 export type Ambulance = {
-  id: string;
+  id: number;
   vehicleNumber: string;
   type: AmbulanceType;
   lat: number;
@@ -33,7 +33,7 @@ export type Ambulance = {
 };
 
 export type Booking = {
-  id: string;
+  id: number;
   patientName: string;
   phone: string;
   pickupLat: number;
@@ -41,7 +41,7 @@ export type Booking = {
   destinationHospital: string;
   priority: Priority;
   status: BookingStatus;
-  ambulanceId: string | null;
+  ambulanceId: number | null;
   etaMinutes: number | null;
   createdAt: Date;
   updatedAt: Date;

@@ -5,7 +5,7 @@ import type { BookingStatus, BookingWithAmbulance, Priority } from '@/domain/typ
 // so a service can run several of them inside one transaction.
 
 type BookingRow = {
-  id: string;
+  id: number;
   patient_name: string;
   phone: string;
   pickup_lat: number;
@@ -13,7 +13,7 @@ type BookingRow = {
   destination_hospital: string;
   priority: Priority;
   status: BookingStatus;
-  ambulance_id: string | null;
+  ambulance_id: number | null;
   eta_minutes: number | null;
   created_at: Date;
   updated_at: Date;
@@ -71,7 +71,7 @@ export async function insertBooking(db: Db, input: NewBooking): Promise<BookingW
   return toBooking(rows[0]!);
 }
 
-export async function findBookingById(db: Db, id: string): Promise<BookingWithAmbulance | null> {
+export async function findBookingById(db: Db, id: number): Promise<BookingWithAmbulance | null> {
   const { rows } = await db.query<BookingRow>(`${SELECT_BOOKING_WITH_AMBULANCE} WHERE b.id = $1`, [id]);
   return rows[0] ? toBooking(rows[0]) : null;
 }
@@ -119,12 +119,12 @@ export async function countBookings(db: Db, filter: Omit<BookingFilter, 'limit' 
  * A second transaction locking the same booking waits here, then sees the first one's changes.
  * FOR UPDATE OF b locks only the booking row, not the joined ambulance.
  */
-export async function findBookingByIdForUpdate(db: Db, id: string): Promise<BookingWithAmbulance | null> {
+export async function findBookingByIdForUpdate(db: Db, id: number): Promise<BookingWithAmbulance | null> {
   const { rows } = await db.query<BookingRow>(`${SELECT_BOOKING_WITH_AMBULANCE} WHERE b.id = $1 FOR UPDATE OF b`, [id]);
   return rows[0] ? toBooking(rows[0]) : null;
 }
 
-export async function setBookingAssigned(db: Db, id: string, ambulanceId: string, etaMinutes: number): Promise<void> {
+export async function setBookingAssigned(db: Db, id: number, ambulanceId: number, etaMinutes: number): Promise<void> {
   await db.query(
     `UPDATE bookings
      SET status = 'assigned', ambulance_id = $2, eta_minutes = $3, updated_at = now()
@@ -133,6 +133,6 @@ export async function setBookingAssigned(db: Db, id: string, ambulanceId: string
   );
 }
 
-export async function setBookingStatus(db: Db, id: string, status: BookingStatus): Promise<void> {
+export async function setBookingStatus(db: Db, id: number, status: BookingStatus): Promise<void> {
   await db.query(`UPDATE bookings SET status = $2, updated_at = now() WHERE id = $1`, [id, status]);
 }

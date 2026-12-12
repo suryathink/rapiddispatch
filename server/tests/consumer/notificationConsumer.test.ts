@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto';
-
 import request from 'supertest';
 
 import { createApp } from '@/app';
@@ -18,13 +16,16 @@ beforeEach(resetDb);
 afterAll(closeDb);
 afterEach(() => jest.restoreAllMocks());
 
+// Each test event gets new ids, like a new outbox row and booking would.
+let nextId = 1;
+
 function assignedEvent(overrides: Partial<QueueMessage> = {}): QueueMessage {
   return {
-    eventId: randomUUID(),
+    eventId: nextId++,
     type: 'booking.assigned',
     occurredAt: new Date().toISOString(),
     payload: {
-      bookingId: randomUUID(),
+      bookingId: nextId++,
       patientName: 'Meena',
       phone: '9876543210',
       destinationHospital: 'NIMS Hospital',
@@ -140,7 +141,7 @@ describe('processMessage', () => {
 
   it.each([
     ['not JSON', 'hello'],
-    ['wrong shape', JSON.stringify({ eventId: 'x', type: 'booking.assigned' })],
+    ['wrong shape', JSON.stringify({ eventId: 'not-a-number', type: 'booking.assigned' })],
     ['unknown event type', JSON.stringify({ ...assignedEvent(), type: 'booking.exploded' })],
   ])('leaves an invalid message (%s) undeleted for retry and the DLQ', async (_label, body) => {
     const queue = new InMemoryQueue();

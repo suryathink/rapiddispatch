@@ -2,7 +2,7 @@ import type { Db } from '@/db/pool';
 import type { BookingEventPayload, EventType } from '@/domain/events';
 
 export type OutboxEvent = {
-  id: string;
+  id: number;
   eventType: EventType;
   payload: BookingEventPayload;
   attempts: number;
@@ -12,7 +12,7 @@ export type OutboxEvent = {
 };
 
 type OutboxRow = {
-  id: string;
+  id: number;
   event_type: EventType;
   payload: BookingEventPayload; // pg parses jsonb into an object
   attempts: number;
@@ -55,7 +55,7 @@ export async function claimDueEvents(db: Db, limit: number): Promise<OutboxEvent
   }));
 }
 
-export async function markEventPublished(db: Db, id: string): Promise<void> {
+export async function markEventPublished(db: Db, id: number): Promise<void> {
   await db.query(
     `UPDATE outbox_events SET status = 'published', published_at = now(), attempts = attempts + 1, last_error = NULL
      WHERE id = $1`,
@@ -64,7 +64,7 @@ export async function markEventPublished(db: Db, id: string): Promise<void> {
 }
 
 /** SQS stayed down, so the worker sent the SMS itself. The event is done; it will not be published. */
-export async function markEventSentDirectly(db: Db, id: string, error: string): Promise<void> {
+export async function markEventSentDirectly(db: Db, id: number, error: string): Promise<void> {
   await db.query(
     `UPDATE outbox_events SET status = 'sent_directly', attempts = attempts + 1, last_error = $2
      WHERE id = $1`,
@@ -73,7 +73,7 @@ export async function markEventSentDirectly(db: Db, id: string, error: string): 
 }
 
 /** Records a failed publish and schedules the next try `delaySeconds` from now. */
-export async function scheduleRetry(db: Db, id: string, error: string, delaySeconds: number): Promise<void> {
+export async function scheduleRetry(db: Db, id: number, error: string, delaySeconds: number): Promise<void> {
   await db.query(
     `UPDATE outbox_events
      SET attempts = attempts + 1,
@@ -85,7 +85,7 @@ export async function scheduleRetry(db: Db, id: string, error: string, delaySeco
 }
 
 /** Gives up on an event: it stays in the table as 'failed' for a human to look at. */
-export async function markEventFailed(db: Db, id: string, error: string): Promise<void> {
+export async function markEventFailed(db: Db, id: number, error: string): Promise<void> {
   await db.query(
     `UPDATE outbox_events SET status = 'failed', attempts = attempts + 1, last_error = $2
      WHERE id = $1`,

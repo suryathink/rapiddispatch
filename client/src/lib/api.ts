@@ -70,8 +70,8 @@ export const api = {
 
   createBooking: (input: CreateBookingInput) => request<Booking>('/bookings', { method: 'POST', body: input }),
 
-  assignAmbulance: (bookingId: string) => request<Booking>(`/bookings/${bookingId}/assign`, { method: 'POST' }),
+  assignAmbulance: (bookingId: number) => request<Booking>(`/bookings/${bookingId}/assign`, { method: 'POST' }),
 
-  updateStatus: (bookingId: string, status: BookingStatus) =>
+  updateStatus: (bookingId: number, status: BookingStatus) =>
     request<Booking>(`/bookings/${bookingId}/status`, { method: 'PATCH', body: { status } }),
 };

@@ -3,11 +3,11 @@ import type { QueueMessage } from '@/domain/events';
 import { InMemoryQueue } from '../helpers/inMemoryQueue';
 
 const message: QueueMessage = {
-  eventId: 'e1',
+  eventId: 1,
   type: 'booking.assigned',
   occurredAt: '2026-12-11T10:00:00.000Z',
   payload: {
-    bookingId: 'b1',
+    bookingId: 1,
     patientName: 'Test',
     phone: '9876543210',
     destinationHospital: 'H',

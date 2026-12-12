@@ -2,7 +2,7 @@
 -- then a separate relay publishes them to the queue. See src/workers/outboxRelay.ts.
 
 CREATE TABLE outbox_events (
-  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),  -- doubles as the eventId consumers dedupe on
+  id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,  -- doubles as the eventId consumers dedupe on
   event_type   text NOT NULL CHECK (event_type IN ('booking.assigned', 'booking.completed')),
   payload      jsonb NOT NULL,
   status       text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'published', 'failed')),

@@ -136,7 +136,7 @@ describe('POST /api/bookings/:id/assign: effects and errors', () => {
   );
 
   it('returns 404 for an unknown booking and 400 for a malformed id', async () => {
-    expect((await assign('3f0b8f9e-2a8e-4c1e-9d3b-5b0f6f7a1c2d')).status).toBe(StatusCodes.NOT_FOUND);
+    expect((await assign('999999999')).status).toBe(StatusCodes.NOT_FOUND);
     expect((await assign('nope')).status).toBe(StatusCodes.BAD_REQUEST);
   });
 });

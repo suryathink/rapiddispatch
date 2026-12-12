@@ -8,11 +8,11 @@ import { AMBULANCE_TYPES } from '@/domain/types';
  * deliver anything, and a malformed one must be rejected cleanly rather than crash the worker.
  */
 export const queueMessageSchema = z.object({
-  eventId: z.uuid(),
+  eventId: z.number().int().positive(),
   type: z.enum(EVENT_TYPES),
   occurredAt: z.string(),
   payload: z.object({
-    bookingId: z.uuid(),
+    bookingId: z.number().int().positive(),
     patientName: z.string().min(1),
     phone: z.string().min(1),
     destinationHospital: z.string().min(1),
