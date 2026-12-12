@@ -4,14 +4,16 @@ Production mode uses real services instead of local stand-ins:
 
 | | Development (`npm run dev`) | Production (`npm run prod`) |
 |---|---|---|
-| Database | Postgres in Docker (port 5433) | Amazon RDS for PostgreSQL in Mumbai (or Neon) |
-| Queue | LocalStack (a local imitation of SQS) | AWS SQS in Mumbai (`ap-south-1`) |
+| Database | Postgres in Docker (port 5433) | Amazon RDS for PostgreSQL in Sydney (or Neon) |
+| Queue | LocalStack (a local imitation of SQS) | AWS SQS in Sydney (`ap-southeast-2`) |
 | Settings file | `server/.env.development` | `server/.env.production` |
 | Code | TypeScript, reloads on save | Compiled JavaScript (`dist/`) |
 
 The settings files are never committed. In production the server refuses to start if any setting is missing or still a development value, and lists everything that needs fixing.
 
-You need to set up three things once, all in the AWS Console and all in the **Mumbai (`ap-south-1`)** region: the database (RDS), the queues (SQS) and an access key that can use only those queues (IAM).
+You need to set up three things once, all in the AWS Console and all in the **Sydney (`ap-southeast-2`)** region: the database (RDS), the queues (SQS) and an access key that can use only those queues (IAM).
+
+> **Any region works, as long as the database and the queues are in the same one** and `AWS_REGION` matches it. This project uses Sydney. For users in India, Mumbai (`ap-south-1`) would be closer: from India each Sydney round trip adds roughly 150 to 250 ms. To use another region, replace `ap-southeast-2` everywhere below. IAM is global, so the user and key from step 3 work in every region.
 
 > **Before you start: set a budget alert.** AWS bills by usage. In the Console search bar, open **Billing and Cost Management**, then **Budgets**, **Create budget**, and choose **Zero spend budget** (or a monthly budget of, say, $5) with your email. You get an email the moment anything starts costing money.
 
@@ -19,7 +21,7 @@ You need to set up three things once, all in the AWS Console and all in the **Mu
 
 ## 1. Database: Amazon RDS for PostgreSQL
 
-Sign in at <https://console.aws.amazon.com>. In the **region selector** (top right, next to your account name), choose **Asia Pacific (Mumbai) ap-south-1**. Use this region for every step in this guide.
+Sign in at <https://console.aws.amazon.com>. In the **region selector** (top right, next to your account name), choose **Asia Pacific (Sydney) ap-southeast-2**. Use this region for every step in this guide.
 
 ### 1a. Create the database
 
@@ -78,7 +80,7 @@ curl -o certs/rds-global-bundle.pem https://truststore.pki.rds.amazonaws.com/glo
 
 ### 1d. Build the connection string
 
-1. Back on **Connectivity & security**, copy the **Endpoint**, like `rapiddispatch-db.abc123xyz.ap-south-1.rds.amazonaws.com`.
+1. Back on **Connectivity & security**, copy the **Endpoint**, like `rapiddispatch-db.abc123xyz.ap-southeast-2.rds.amazonaws.com`.
 2. Put this in `server/.env.production`, filling in your password and endpoint:
 
    ```bash
@@ -103,7 +105,7 @@ To use Neon instead of RDS: open <https://console.neon.tech>, click **Connect**,
 
 ## 2. Queues: AWS SQS (website steps)
 
-Still in the **Mumbai (ap-south-1)** region (check the region selector, top right).
+Still in the **Sydney (ap-southeast-2)** region (check the region selector, top right).
 
 ### 2a. Dead-letter queue (where messages go if they keep failing)
 
@@ -125,8 +127,8 @@ Still in the **Mumbai (ap-south-1)** region (check the region selector, top righ
 5. Under **Dead-letter queue**, choose **Enabled**, pick `rapiddispatch-events-dlq`, and set **Maximum receives** to **5**.
 6. Click **Create queue**.
 7. On the queue's page, under **Details**, copy:
-   - **URL**, like `https://sqs.ap-south-1.amazonaws.com/123456789012/rapiddispatch-events`. It goes into `.env.production` as `SQS_QUEUE_URL=`.
-   - **ARN**, like `arn:aws:sqs:ap-south-1:123456789012:rapiddispatch-events`. You need it in the next step.
+   - **URL**, like `https://sqs.ap-southeast-2.amazonaws.com/123456789012/rapiddispatch-events`. It goes into `.env.production` as `SQS_QUEUE_URL=`.
+   - **ARN**, like `arn:aws:sqs:ap-southeast-2:123456789012:rapiddispatch-events`. You need it in the next step.
 
 ---
 
@@ -160,7 +162,7 @@ The app needs credentials to talk to SQS (the database uses its own password fro
            "sqs:DeleteMessage",
            "sqs:GetQueueAttributes"
          ],
-         "Resource": "arn:aws:sqs:ap-south-1:123456789012:rapiddispatch-events"
+         "Resource": "arn:aws:sqs:ap-southeast-2:123456789012:rapiddispatch-events"
        }
      ]
    }
@@ -198,11 +200,11 @@ cp .env.production.example .env.production   # skip if it already exists
 ```bash
 NODE_ENV=production
 PORT=4000
-DATABASE_URL=postgres://postgres:YOUR_PASSWORD@rapiddispatch-db.abc123xyz.ap-south-1.rds.amazonaws.com:5432/rapiddispatch?sslmode=verify-full&sslrootcert=certs/rds-global-bundle.pem
-AWS_REGION=ap-south-1
+DATABASE_URL=postgres://postgres:YOUR_PASSWORD@rapiddispatch-db.abc123xyz.ap-southeast-2.rds.amazonaws.com:5432/rapiddispatch?sslmode=verify-full&sslrootcert=certs/rds-global-bundle.pem
+AWS_REGION=ap-southeast-2
 AWS_ACCESS_KEY_ID=AKIA................
 AWS_SECRET_ACCESS_KEY=........................................
-SQS_QUEUE_URL=https://sqs.ap-south-1.amazonaws.com/123456789012/rapiddispatch-events
+SQS_QUEUE_URL=https://sqs.ap-southeast-2.amazonaws.com/123456789012/rapiddispatch-events
 CORS_ORIGIN=http://localhost:4173
 LOG_LEVEL=info
 ```

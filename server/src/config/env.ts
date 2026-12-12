@@ -70,7 +70,7 @@ export function productionProblems(raw: Record<string, string | undefined>): str
   }
   if (raw.SQS_QUEUE_URL && !REAL_SQS_URL.test(raw.SQS_QUEUE_URL)) {
     problems.push(
-      'SQS_QUEUE_URL: must be a real AWS queue URL, like https://sqs.ap-south-1.amazonaws.com/123456789012/rapiddispatch-events',
+      'SQS_QUEUE_URL: must be a real AWS queue URL, like https://sqs.ap-southeast-2.amazonaws.com/123456789012/rapiddispatch-events',
     );
   }
   if (raw.AWS_ACCESS_KEY_ID === 'test' || raw.AWS_SECRET_ACCESS_KEY === 'test') {
