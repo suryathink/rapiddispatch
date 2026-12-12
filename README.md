@@ -1,5 +1,464 @@
 # RapidDispatch
 
-Ambulance booking and dispatch app for one city (Hyderabad): a Node.js + TypeScript REST API and a React dispatcher board.
+Ambulance booking and dispatch for one city (Hyderabad). A dispatcher creates bookings, assigns the nearest suitable ambulance and moves each trip through its statuses on a live board. Patients get an SMS when an ambulance is assigned and when the trip is complete.
 
-Work in progress. Run steps, design notes and known gaps will be added here as the project is built.
+- **Backend:** Node.js 22, Express 5, TypeScript (strict), PostgreSQL 16 with raw SQL (`pg`, no ORM), AWS SQS
+- **Frontend:** React 19 + TypeScript (Vite), SCSS modules
+- **Local infrastructure:** Docker Compose (Postgres, LocalStack for SQS)
+
+All data is made up.
+
+---
+
+## Contents
+
+1. [Run it](#run-it)
+2. [Architecture](#architecture)
+3. [Transactional outbox: how SMS notifications are sent](#transactional-outbox-how-sms-notifications-are-sent)
+4. [Assigning an ambulance without race conditions](#assigning-an-ambulance-without-race-conditions)
+5. [Booking statuses](#booking-statuses)
+6. [API](#api)
+7. [Data model](#data-model)
+8. [Frontend](#frontend)
+9. [Tests](#tests)
+10. [Design choices](#design-choices)
+11. [Known gaps and next steps](#known-gaps-and-next-steps)
+
+---
+
+## Run it
+
+### Everything in Docker (one command)
+
+```bash
+docker compose up --build
+```
+
+| Service | URL | What it is |
+|---|---|---|
+| Dispatcher board | http://localhost:5173 | React app (Vite dev server) |
+| API | http://localhost:4000/api | Express API. Runs migrations and seeds 12 ambulances on start |
+| Worker | (no port) | Outbox relay + SMS notification consumer |
+| Postgres | localhost:5433 | Host port 5433, so it does not clash with a local Postgres on 5432 |
+| LocalStack | localhost:4566 | Local SQS: queue `rapiddispatch-events` and its dead-letter queue |
+
+Check it works: http://localhost:4000/api/health
+
+### Run the code on your machine (faster to edit)
+
+Postgres and LocalStack still run in Docker; the API, worker and client run with Node 22.
+
+```bash
+docker compose up -d postgres localstack
+
+cd server
+npm install
+cp .env.development.example .env.development
+npm run db:setup          # migrations + seed (12 ambulances)
+npm run dev               # API and worker together, reload on save; Ctrl+C stops both
+
+cd ../client
+npm install
+cp .env.development.example .env.development
+npm run dev               # http://localhost:5173
+```
+
+### Production mode
+
+`npm run prod` builds the server and starts the API and worker against real AWS services, reading `server/.env.production` (template: `server/.env.production.example`):
+
+- **Database:** Amazon RDS for PostgreSQL (TLS verified with the RDS certificate bundle)
+- **Queue:** Amazon SQS standard queue + dead-letter queue
+- **Credentials:** an IAM user that may only use SQS
+
+In production mode the server refuses to start, and lists every problem at once, if a setting is missing or still a development value: a LocalStack endpoint, the `test` keys, a localhost database, a non-AWS queue URL or a missing CORS origin.
+
+`npm run prod` in `client/` builds the frontend and serves it at http://localhost:4173.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI["Dispatcher board<br/>React SPA<br/>polls every 3s"]
+
+    subgraph Server["Node.js: one codebase, two processes"]
+        API["API process<br/>Express"]
+        W["Worker process<br/>outbox relay + SMS consumer"]
+    end
+
+    DB[("PostgreSQL<br/>bookings, ambulances,<br/>status history,<br/>outbox_events, notifications")]
+    Q[["SQS queue<br/>rapiddispatch-events"]]
+    DLQ[["Dead-letter queue"]]
+
+    UI -- "HTTP / JSON" --> API
+    API -- "one transaction:<br/>business change + outbox row" --> DB
+    W -- "claim pending events" --> DB
+    W -- "publish" --> Q
+    Q -- "long poll" --> W
+    Q -. "after 5 failed receives" .-> DLQ
+    W -- "record sent SMS<br/>(dedupe by event id)" --> DB
+```
+
+- **The API never calls SQS.** It only writes to Postgres. SQS being slow or down cannot fail or slow down a booking.
+- **The worker is a separate process** from the same code and Docker image (`dist/worker.js`). It can be scaled or restarted without touching the API.
+- **Postgres is the source of truth** for bookings, statuses and which events still need sending.
+
+### Layers inside the server
+
+```
+routes/        URL → controller
+controllers/   HTTP only: validate input (zod), call a service, send the response
+services/      business rules, transactions, lock order
+queries/       *.db.ts files: the only place with SQL. Every function takes the transaction client first
+domain/        pure functions and types: status rules, distance/ETA, errors. No database access
+workers/       outboxRelay.ts, notificationConsumer.ts
+queue/         QueuePublisher / QueueConsumer interfaces and the SQS implementation
+```
+
+Errors are classes (`NotFoundError`, `ConflictError`, `ValidationError`). One error middleware turns them into the JSON error format. Express 5 forwards errors from async handlers automatically, so controllers need no try/catch.
+
+---
+
+## Transactional outbox: how SMS notifications are sent
+
+### The problem: one action, two systems
+
+When a dispatcher assigns an ambulance, two things must happen:
+1. Postgres records the assignment.
+2. A message goes to SQS, so the patient gets an SMS.
+
+Postgres and SQS cannot share a transaction, so whichever order you pick, something can go wrong:
+
+| Approach | What goes wrong |
+|---|---|
+| Commit, then publish to SQS | The process crashes, or SQS is down, after the commit: the assignment is saved but **the SMS is never sent**. |
+| Publish to SQS, then commit | The commit fails or rolls back: the patient gets an SMS for **an assignment that never happened**. The booking row also stays locked during a network call. |
+
+### The solution: write the event to Postgres in the same transaction
+
+The API writes an `outbox_events` row **in the same transaction** as the business change. Either both are saved or neither is. A separate worker then reads the outbox and publishes to SQS.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant D as Dispatcher
+    participant API as API
+    participant DB as Postgres
+    participant R as Worker: outbox relay
+    participant Q as SQS
+    participant C as Worker: SMS consumer
+
+    D->>API: POST /api/bookings/42/assign
+    API->>DB: BEGIN
+    API->>DB: lock booking, pick and lock ambulance
+    API->>DB: UPDATE booking (assigned, ETA) and ambulance (busy)
+    API->>DB: INSERT status history row
+    API->>DB: INSERT outbox_events (booking.assigned, pending)
+    API->>DB: COMMIT: all of it, or none of it
+    API-->>D: 200 + updated booking
+
+    loop every second
+        R->>DB: claim due pending events (FOR UPDATE SKIP LOCKED)
+        R->>Q: SendMessage { eventId, type, payload }
+        R->>DB: mark event published
+    end
+
+    C->>Q: ReceiveMessage (long poll, 20s)
+    Q-->>C: message
+    C->>DB: BEGIN, INSERT notifications (event_id UNIQUE)
+    Note over C,DB: 0 rows inserted = already sent: skip
+    C->>C: send SMS (logged, phone masked)
+    C->>DB: COMMIT
+    C->>Q: DeleteMessage
+```
+
+Events are written for `booking.assigned` (in the assign transaction) and `booking.completed` (in the status-update transaction). The event payload carries everything the SMS needs (name, phone, vehicle, ETA, hospital), so the consumer never has to call the API.
+
+### Outbox relay (`server/src/workers/outboxRelay.ts`)
+
+- **Runs every second** and claims up to 20 due events with `FOR UPDATE SKIP LOCKED`. Several worker copies can run side by side without publishing the same event twice at once.
+- **Locks only outbox rows,** never bookings or ambulances, so publishing never blocks dispatchers.
+- **On failure it retries with growing gaps:** 1s, 2s, 4s … at most 5 minutes apart, using a `next_attempt_at` column.
+
+### SMS consumer (`server/src/workers/notificationConsumer.ts`): idempotent
+
+- **Why duplicates happen:** the outbox gives **at-least-once** delivery. If the relay crashes after publishing but before marking the event, it publishes again; SQS standard queues can also deliver a message twice.
+- **How the consumer handles them:** `notifications.event_id` is `UNIQUE`, and the consumer runs `INSERT … ON CONFLICT (event_id) DO NOTHING`. If no row is inserted, the event was already handled: it deletes the message without sending another SMS.
+- **The SMS is sent inside the transaction, before COMMIT.** If the worker crashes before the commit, nothing is recorded and the redelivered message sends it. Recording first and sending after would lose the SMS on a crash.
+- **Two copies of the same event at the same moment:** the second insert waits on the unique index until the first commits, then conflicts and skips.
+- **A malformed message** is not deleted. SQS redelivers it, and after 5 attempts moves it to the dead-letter queue for inspection.
+
+### When SQS is down
+
+Bookings keep working: the API never calls SQS, and events wait safely in Postgres.
+
+| Time since the event was created | What the relay does |
+|---|---|
+| Under 30 seconds | Retries with growing gaps |
+| 30 seconds or more | **Sends the SMS directly** through the same idempotent code the consumer uses, and marks the event `sent_directly`. If SQS later delivers it as well, the duplicate check means the patient still gets one SMS. |
+| 24 hours | Gives up on SQS and marks the event `failed`, for someone to look at |
+
+`GET /api/health` shows all of this: whether SQS is reachable, and whether the worker is keeping up (judged from the age of the oldest pending outbox event).
+
+---
+
+## Assigning an ambulance without race conditions
+
+`POST /api/bookings/:id/assign` runs in **one transaction**:
+
+1. **Lock the booking:** `SELECT … FROM bookings WHERE id = $1 FOR UPDATE`. Two dispatchers assigning the **same** booking are serialised: the second waits, then sees `assigned` and gets `409 BOOKING_NOT_ASSIGNABLE`.
+2. **Pick and lock the best free ambulance**, all in one query:
+   ```sql
+   SELECT … FROM ambulances
+   WHERE status = 'available'
+   ORDER BY
+     CASE WHEN <critical> AND type = 'ALS' THEN 0
+          WHEN NOT <critical> AND type = 'BLS' THEN 0
+          ELSE 1 END,
+     <haversine distance to pickup>
+   LIMIT 1
+   FOR UPDATE SKIP LOCKED
+   ```
+   - **Critical:** nearest free **ALS** (advanced life support). If none is free, nearest BLS.
+   - **Urgent / normal:** nearest free **BLS**, keeping ALS units free for critical calls. Falls back to ALS.
+   - **`SKIP LOCKED`:** two dispatchers assigning **different** bookings at the same moment never get the same ambulance. The second skips the row the first has locked and takes the next nearest.
+   - No free ambulance: `409 NO_AMBULANCE_AVAILABLE`.
+3. **Mark the ambulance busy and the booking assigned,** with ETA = distance at an average 30 km/h city speed.
+4. **Insert a status-history row and the `booking.assigned` outbox event.**
+5. **COMMIT.**
+
+**Safety nets:**
+- **Lock order:** every code path locks the booking first, then the ambulance, which rules out deadlocks.
+- **A partial unique index** on `bookings(ambulance_id) WHERE status IN ('assigned','en_route','at_pickup','to_hospital')` makes it impossible at the database level for one ambulance to be on two active bookings, even if the application had a bug. A violation becomes `409 CONFLICT`.
+- **`lock_timeout` is 3s,** so a request never hangs on a lock. A timeout becomes `503`, "busy, please retry".
+- **Transactions contain no network calls.**
+
+The concurrency is tested for real against Postgres: 5 bookings, 1 ambulance, all assigned in parallel gives exactly one 200 and four 409s.
+
+---
+
+## Booking statuses
+
+```mermaid
+stateDiagram-v2
+    [*] --> requested
+    requested --> assigned: POST /assign
+    requested --> cancelled
+    assigned --> en_route
+    assigned --> cancelled
+    en_route --> at_pickup
+    en_route --> cancelled
+    at_pickup --> to_hospital
+    at_pickup --> cancelled
+    to_hospital --> completed
+    completed --> [*]
+    cancelled --> [*]
+```
+
+- **Every other move returns `409 INVALID_TRANSITION`,** and the message lists the allowed moves.
+- **`assigned` is only reachable through `POST /assign`,** never through `PATCH /status`.
+- **On `completed` or `cancelled`,** the ambulance becomes available again **in the same transaction**.
+- **Every change writes a `booking_status_history` row,** so each status has a timestamp.
+- **The backend owns these rules.** Every booking in an API response includes `allowedTransitions`, and the frontend draws its buttons from that list. The frontend contains no status logic.
+
+---
+
+## API
+
+Base path `/api`, JSON everywhere.
+
+| Method | Path | What it does |
+|---|---|---|
+| `POST` | `/bookings` | Create a booking (status `requested`). `201` |
+| `GET` | `/bookings` | List with `?status=requested,assigned` or `?active=true`, `?priority=`, `?page=`, `?limit=` (max 100). Ordered critical → urgent → normal, then oldest first |
+| `GET` | `/bookings/:id` | One booking plus its status history |
+| `POST` | `/bookings/:id/assign` | Assign the best free ambulance (see above) |
+| `PATCH` | `/bookings/:id/status` | `{ "status": "en_route" }`: move to the next status |
+| `GET` | `/ambulances` | Fleet with status (`?status=available`), and the active booking id for busy ones |
+| `GET` | `/reports/daily-summary` | `?date=YYYY-MM-DD` (IST; default today): bookings per status, and average minutes from `requested` to `at_pickup` |
+| `GET` | `/health` | Database, SQS and worker status. `503` only when the database is down |
+
+**Create a booking:**
+```json
+POST /api/bookings
+{
+  "patientName": "Ravi Kumar",
+  "phone": "9876543210",
+  "pickup": { "lat": 17.4435, "lng": 78.3772 },
+  "destinationHospital": "Care Hospitals, Banjara Hills",
+  "priority": "critical"
+}
+```
+- **Phone:** a 10-digit Indian mobile number.
+- **Pickup:** must be inside the Hyderabad area (lat 17.20–17.65, lng 78.20–78.70).
+- **Unknown fields,** such as a client-supplied `status`, are rejected.
+
+**A booking in every response:**
+```json
+{
+  "id": 42,
+  "patientName": "Ravi Kumar",
+  "phone": "9876543210",
+  "pickup": { "lat": 17.4435, "lng": 78.3772 },
+  "destinationHospital": "Care Hospitals, Banjara Hills",
+  "priority": "critical",
+  "status": "assigned",
+  "ambulance": { "id": 3, "vehicleNumber": "TS09EA1003", "type": "ALS" },
+  "etaMinutes": 7,
+  "allowedTransitions": ["en_route", "cancelled"],
+  "createdAt": "2026-12-13T10:15:00.000Z",
+  "updatedAt": "2026-12-13T10:15:04.000Z"
+}
+```
+
+**Errors** always look the same:
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Request validation failed",
+    "details": [{ "field": "phone", "issue": "must be a 10 digit Indian mobile number" }]
+  }
+}
+```
+Codes: `VALIDATION_ERROR` 400, `NOT_FOUND` 404, `INVALID_TRANSITION` / `BOOKING_NOT_ASSIGNABLE` / `NO_AMBULANCE_AVAILABLE` / `CONFLICT` 409, `SERVICE_BUSY` 503, `INTERNAL_ERROR` 500. Internal details are never sent to the client.
+
+---
+
+## Data model
+
+Migrations in `server/src/db/migrations/` run in order on startup. Each runs in its own transaction, recorded in `schema_migrations`, under an advisory lock so two processes never migrate at once.
+
+```mermaid
+erDiagram
+    ambulances ||--o{ bookings : "assigned to"
+    bookings ||--o{ booking_status_history : "has"
+    ambulances {
+        bigint id PK
+        text vehicle_number UK
+        ambulance_type type "ALS or BLS"
+        float lat
+        float lng
+        ambulance_status status "available or busy"
+    }
+    bookings {
+        bigint id PK
+        text patient_name
+        text phone
+        float pickup_lat
+        float pickup_lng
+        text destination_hospital
+        booking_priority priority
+        booking_status status
+        bigint ambulance_id FK "partial unique while active"
+        int eta_minutes
+    }
+    booking_status_history {
+        bigint id PK
+        bigint booking_id FK
+        booking_status from_status
+        booking_status to_status
+        timestamptz changed_at
+    }
+    outbox_events {
+        bigint id PK "also the eventId"
+        text event_type
+        jsonb payload
+        text status "pending, published, sent_directly, failed"
+        int attempts
+        timestamptz next_attempt_at
+    }
+    notifications {
+        bigint id PK
+        bigint event_id UK "the idempotency key"
+        bigint booking_id
+        text message
+    }
+```
+
+- **IDs are `bigint GENERATED ALWAYS AS IDENTITY`.** New rows always go at the right-hand end of the primary-key index, which keeps inserts cheap and the index compact.
+- **Check constraints** keep the data consistent:
+  - `requested` has no ambulance, while `assigned` through `completed` must have one;
+  - coordinates must be within range.
+- **Indexes match the queries:**
+  - status + priority + created_at for the board;
+  - a partial index on due pending outbox events for the relay.
+- **`notifications` deliberately has no foreign key.** The consumer acts only on the event payload and could run as a separate service.
+
+---
+
+## Frontend
+
+- **Two pages, switched by tabs** (no router needed):
+  - **Board:** the fleet strip at the top, then a five-column board (requested → to hospital) with a priority filter.
+  - **Summary:** the daily report, with a date picker.
+- **Cards:**
+  - critical bookings come first in every column, with a red outline;
+  - each card shows the masked phone, where the pickup is (nearest known area), the hospital, and the ambulance with its ETA;
+  - its buttons come from `allowedTransitions`.
+- **New booking** opens a pop-up form. Validation errors from the API appear under the matching fields, and every other error shows as a toast with the server's message.
+- **Real-time is done by polling:** bookings every 3s, the fleet every 5s, the summary every 30s, and everything immediately after any change. `usePolling`:
+  - uses a `setTimeout` chain, so requests never overlap;
+  - aborts the in-flight request before starting a new one, so a stale response can't overwrite a newer one;
+  - pauses while the tab is hidden;
+  - keeps the last good data on errors.
+
+---
+
+## Tests
+
+```bash
+docker compose up -d postgres   # tests use a separate database, rapiddispatch_test, created automatically
+cd server
+npm test                        # 214 tests, 18 suites
+npm run typecheck
+```
+
+| Area | What is covered |
+|---|---|
+| Status rules (unit) | Every allowed move, every rejected move, cancel rules |
+| Validation (unit) | Booking body, query filters, ids, environment checks (production refuses dev values) |
+| Assignment (integration) | Critical prefers ALS even when a BLS is closer; falls back to BLS; non-critical prefers BLS; 404 / 409 cases |
+| Concurrency (integration) | 1 ambulance + 5 parallel assigns = exactly one success; the same booking assigned twice in parallel = one 200, one 409 |
+| Lifecycle (integration) | requested → completed frees the ambulance and writes history and outbox rows; invalid moves return 409 |
+| Outbox (integration) | Publish order, no double publish, retry backoff, direct send after 30s, give up after 24h |
+| Consumer | The same event delivered twice = one notification row and one SMS; malformed messages are left for the DLQ |
+| Health, reports, transactions | SQS down shows "degraded"; daily summary in IST; a connection dropped mid-transaction does not crash the worker |
+
+Integration tests run against a real Postgres. Locking behaviour can't be trusted to mocks. The queue is replaced by an in-memory fake that behaves like SQS (messages stay in flight until deleted).
+
+Client checks: `npm run lint` and `npm run build` in `client/`.
+
+---
+
+## Design choices
+
+| Choice | Why |
+|---|---|
+| **Raw SQL with `pg`**, no ORM | The locking (`FOR UPDATE`, `SKIP LOCKED`, lock order, `lock_timeout`) is the core of this app and must be visible and exact. All SQL lives in `queries/*.db.ts`. |
+| **Transactional outbox + idempotent consumer** | Saves the booking and its event atomically. Gives at-least-once delivery without SMS for rolled-back changes, and makes duplicates harmless. Details [above](#transactional-outbox-how-sms-notifications-are-sent). |
+| **SQS, not Kafka** | This is a low-volume task queue: each event has one consumer and needs reliable retries. SQS gives visibility timeouts, a dead-letter queue and long polling with no servers to run, at near-zero cost. Kafka is a replayable log for high-throughput, multi-consumer streams, which is overkill here. If more services need the same events, add SNS fan-out to several SQS queues first. |
+| **No in-memory queue at runtime** | Messages held in one process's memory are lost on restart and invisible to other servers. Development uses LocalStack, a real SQS API. The in-memory queue exists only as a test fake. |
+| **Polling, not WebSockets** | A dispatcher board refreshing every 3s is well within what polling handles, and polling survives restarts, proxies and flaky networks with no extra infrastructure. The next step would be Server-Sent Events fed by Postgres `LISTEN/NOTIFY`. |
+| **Backend decides allowed moves** | `allowedTransitions` in every response means the status rules exist in one place. The UI cannot offer a move the API would reject. |
+| **BLS preferred for non-critical calls** | Keeps the scarcer ALS units free for critical patients. Falls back to ALS when no BLS is free. |
+| **Separate worker process** | Publishing and SMS sending can be scaled, restarted or moved (e.g. to a Lambda) without touching the API. |
+| **bigint ids** | Sequential keys keep B-tree inserts at the right-hand end of the index and keep keys at 8 bytes. (Without authentication they are guessable; see gaps.) |
+| **Strict production config** | Production mode refuses LocalStack endpoints, dummy keys, local databases and non-AWS queue URLs, so a development setting can't reach production by accident. |
+
+---
+
+## Known gaps and next steps
+
+- **Authentication for dispatchers.** There is none yet. With sequential numeric ids, anyone who can reach the API could step through bookings. Login plus per-request authorisation is the first thing to add. Opaque public ids (e.g. UUIDv7) would be a second layer.
+- **Real-time push.** Server-Sent Events driven by Postgres `LISTEN/NOTIFY` instead of polling.
+- **Geography.** PostGIS with a spatial index instead of a haversine expression over every free ambulance. Live ambulance locations. A hospitals table with coordinates, so a completed trip leaves the ambulance at the hospital rather than its old position, and so there's a real ETA to the hospital.
+- **Idempotency key on `POST /bookings`,** so a retried request cannot create a duplicate booking.
+- **API contract.** An OpenAPI spec, with client types generated from it.
+- **Operations:**
+  - metrics on outbox lag and SQS errors;
+  - an alarm on dead-letter queue depth;
+  - CI (typecheck, lint, tests) and an automated deployment (API and worker on EC2 or ECS, frontend on Vercel).
+- **Outbox clean-up.** A scheduled job to delete published events after a retention period, so the table doesn't grow forever.
