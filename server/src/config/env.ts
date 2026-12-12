@@ -1,7 +1,14 @@
-import dotenv from 'dotenv';
 import { z } from 'zod';
 
-dotenv.config({ quiet: true });
+// Environment variables are loaded by the start command, not by this file:
+//   development: tsx --env-file=.env.development   (npm run dev)
+//   production:  node --env-file=.env.production   (npm run prod)
+//   tests:       tests/setupEnv.ts
+//   Docker:      the `environment:` block in docker-compose.yml
+// This file only validates them, and refuses to start if anything is wrong.
+
+/** Where LocalStack (the local SQS stand-in) listens in development. */
+const LOCALSTACK_URL = 'http://localhost:4566';
 
 /**
  * CORS_ORIGIN is a comma-separated list of origins allowed to call the API, e.g.
@@ -20,31 +27,88 @@ export const corsOriginsSchema = z
     z.array(z.url('each origin must be a URL like http://localhost:5173')).min(1, 'at least one origin is required'),
   );
 
-const envSchema = z
-  .object({
-    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-    PORT: z.coerce.number().int().positive().default(4000),
-    DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
-    QUEUE_DRIVER: z.enum(['sqs', 'memory']).default('memory'),
-    AWS_REGION: z.string().default('ap-south-1'),
-    // Only set locally (LocalStack). In production the SDK talks to real SQS.
-    AWS_ENDPOINT_URL: z.url().optional(),
-    SQS_QUEUE_URL: z.url().optional(),
-    CORS_ORIGIN: corsOriginsSchema.default(['http://localhost:5173']),
-    LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
-  })
-  .refine((env) => env.QUEUE_DRIVER !== 'sqs' || env.SQS_QUEUE_URL, {
-    message: 'SQS_QUEUE_URL is required when QUEUE_DRIVER=sqs',
-    path: ['SQS_QUEUE_URL'],
-  });
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(4000),
+  DATABASE_URL: z.string().min(1, 'is required'),
+  AWS_REGION: z.string().default('ap-south-1'),
+  // Set only in development (LocalStack). In production the SDK talks to real AWS.
+  AWS_ENDPOINT_URL: z.url().optional(),
+  // Read directly by the AWS SDK; listed here so production can insist they are set.
+  AWS_ACCESS_KEY_ID: z.string().optional(),
+  AWS_SECRET_ACCESS_KEY: z.string().optional(),
+  SQS_QUEUE_URL: z.url().default(`${LOCALSTACK_URL}/000000000000/rapiddispatch-events`),
+  CORS_ORIGIN: corsOriginsSchema.default(['http://localhost:5173']),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+});
 
-const parsed = envSchema.safeParse(process.env);
+export type Env = z.output<typeof envSchema>;
 
-if (!parsed.success) {
-  // Fail fast at startup with a readable list of what is wrong.
-  console.error('Invalid environment variables:', z.flattenError(parsed.error).fieldErrors);
-  process.exit(1);
+const REAL_SQS_URL = /^https:\/\/(sqs\.[a-z0-9-]+|[a-z0-9-]+\.queue)\.amazonaws\.com\/\d{12}\/[\w-]+$/;
+const LOCAL_DATABASE = /@(localhost|127\.0\.0\.1)[:/]/;
+
+/**
+ * Extra rules for NODE_ENV=production. They check the raw values (before defaults), so a
+ * development default can never quietly fill in a missing production setting.
+ */
+export function productionProblems(raw: Record<string, string | undefined>): string[] {
+  const problems: string[] = [];
+  const required = [
+    'DATABASE_URL',
+    'SQS_QUEUE_URL',
+    'AWS_REGION',
+    'AWS_ACCESS_KEY_ID',
+    'AWS_SECRET_ACCESS_KEY',
+    'CORS_ORIGIN',
+  ];
+  for (const name of required) {
+    if (!raw[name]?.trim()) problems.push(`${name}: required in production`);
+  }
+
+  if (raw.AWS_ENDPOINT_URL) {
+    problems.push('AWS_ENDPOINT_URL: must not be set in production (it sends queue traffic to LocalStack, not AWS)');
+  }
+  if (raw.SQS_QUEUE_URL && !REAL_SQS_URL.test(raw.SQS_QUEUE_URL)) {
+    problems.push(
+      'SQS_QUEUE_URL: must be a real AWS queue URL, like https://sqs.ap-south-1.amazonaws.com/123456789012/rapiddispatch-events',
+    );
+  }
+  if (raw.AWS_ACCESS_KEY_ID === 'test' || raw.AWS_SECRET_ACCESS_KEY === 'test') {
+    problems.push(
+      'AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY: "test" is the LocalStack dummy key; use a real access key',
+    );
+  }
+  if (raw.DATABASE_URL && LOCAL_DATABASE.test(raw.DATABASE_URL)) {
+    problems.push('DATABASE_URL: points at a local database; production must use the Neon connection string');
+  }
+  return problems;
 }
 
-export const env = parsed.data;
-export type Env = typeof env;
+/** Validates process.env. On any problem, prints every issue at once and exits instead of starting half-configured. */
+function loadEnv(): Env {
+  // A line like `SQS_QUEUE_URL=` in an env file means "not filled in yet": treat it as missing, not as "".
+  const raw = Object.fromEntries(Object.entries(process.env).filter(([, value]) => value?.trim()));
+  const parsed = envSchema.safeParse(raw);
+
+  // One message per setting: the production rules first (they are more specific), then the basic schema checks.
+  const problems = new Map<string, string>();
+  if (raw.NODE_ENV === 'production') {
+    for (const problem of productionProblems(raw)) problems.set(problem.split(':')[0]!, problem);
+  }
+  for (const issue of parsed.error?.issues ?? []) {
+    const name = issue.path.join('.');
+    if (!problems.has(name)) problems.set(name, `${name}: ${issue.message}`);
+  }
+
+  if (!parsed.success || problems.size > 0) {
+    const mode = process.env.NODE_ENV ?? 'development';
+    console.error(
+      `Cannot start in ${mode} mode. Fix these settings (server/.env.${mode}):\n` +
+        [...problems.values()].map((problem) => `  - ${problem}`).join('\n'),
+    );
+    process.exit(1);
+  }
+  return parsed.data;
+}
+
+export const env = loadEnv();

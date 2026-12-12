@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "prod": "vite build && vite preview --port 4173 --strictPort"
   },
   "dependencies": {
     "react": "^19.3.1",

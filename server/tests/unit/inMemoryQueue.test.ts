@@ -1,5 +1,6 @@
 import type { QueueMessage } from '@/domain/events';
-import { InMemoryQueue } from '@/queue/inMemory.queue';
+
+import { InMemoryQueue } from '../helpers/inMemoryQueue';
 
 const message: QueueMessage = {
   eventId: 'e1',

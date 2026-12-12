@@ -1,5 +1,6 @@
 import type { Pool } from 'pg';
 
+import { env } from '@/config/env';
 import { logger } from '@/utils/logger';
 
 import { pool } from './pool';
@@ -53,6 +54,11 @@ export async function seedAmbulances(db: Pool = pool): Promise<number> {
 
 // Allows `node dist/db/seed.js` / `npm run seed` as a standalone command.
 if (require.main === module) {
+  // Seed data is made up; it must never be written into the production database.
+  if (env.NODE_ENV === 'production') {
+    logger.error('Refusing to seed: NODE_ENV is production');
+    process.exit(1);
+  }
   seedAmbulances()
     .then((inserted) => {
       logger.info('Seed complete', { inserted, total: AMBULANCES.length });

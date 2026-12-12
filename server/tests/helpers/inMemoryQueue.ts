@@ -1,11 +1,10 @@
 import { randomUUID } from 'node:crypto';
 
 import type { QueueMessage } from '@/domain/events';
-
-import type { Queue, ReceivedMessage } from './queue.interface';
+import type { Queue, ReceivedMessage } from '@/queue/queue.interface';
 
 /**
- * A minimal in-process queue with SQS-like semantics, used in tests (QUEUE_DRIVER=memory).
+ * Test double: a minimal in-process queue with SQS-like semantics. Never used by the app itself.
  * A received message stays "in flight" until it is deleted; redeliverInFlight() simulates
  * SQS making it visible again after the visibility timeout (e.g. the consumer crashed).
  */

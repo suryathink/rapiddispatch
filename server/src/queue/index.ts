@@ -1,16 +1,15 @@
 import { env } from '@/config/env';
 
-import { InMemoryQueue } from './inMemory.queue';
 import type { Queue } from './queue.interface';
 import { SqsQueue } from './sqs.queue';
 
-/** Picks the queue implementation from QUEUE_DRIVER (sqs | memory). */
+/**
+ * The app always uses SQS: LocalStack in development (AWS_ENDPOINT_URL set), real AWS in production.
+ * There is deliberately no in-memory option at runtime: messages held in one process's memory are lost
+ * on restart and invisible to other servers. (Tests use a fake from tests/helpers/inMemoryQueue.ts.)
+ */
 export function createQueue(): Queue {
-  if (env.QUEUE_DRIVER === 'sqs') {
-    // env.ts guarantees SQS_QUEUE_URL is set when the driver is sqs.
-    return new SqsQueue(env.SQS_QUEUE_URL!, { region: env.AWS_REGION, endpoint: env.AWS_ENDPOINT_URL });
-  }
-  return new InMemoryQueue();
+  return new SqsQueue(env.SQS_QUEUE_URL, { region: env.AWS_REGION, endpoint: env.AWS_ENDPOINT_URL });
 }
 
 export type { Queue, QueueConsumer, QueuePublisher, ReceivedMessage } from './queue.interface';

@@ -1,7 +1,6 @@
 # Shared settings for the api and worker containers (same image, different entrypoint).
 x-server-env: &server-env
   DATABASE_URL: postgres://postgres:postgres@postgres:5432/rapiddispatch
-  QUEUE_DRIVER: sqs
   AWS_REGION: ap-south-1
   AWS_ENDPOINT_URL: http://localstack:4566
   AWS_ACCESS_KEY_ID: test

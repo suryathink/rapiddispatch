@@ -2,8 +2,11 @@ node_modules/
 dist/
 build/
 coverage/
+# Env files hold secrets and are never committed; only the *.example templates are.
 .env
-.env.local
+.env.*
+!.env.example
+!.env.*.example
 *.log
 .DS_Store
 .vscode/

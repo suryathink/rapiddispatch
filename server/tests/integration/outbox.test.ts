@@ -5,9 +5,9 @@ import { createApp } from '@/app';
 import { pool } from '@/db/pool';
 import type { QueueMessage } from '@/domain/events';
 import type { QueuePublisher } from '@/queue';
-import { InMemoryQueue } from '@/queue/inMemory.queue';
 import { MAX_ATTEMPTS, relayOutboxBatch } from '@/workers/outboxRelay';
 
+import { InMemoryQueue } from '../helpers/inMemoryQueue';
 import { closeDb, createAmbulance, createBookingRow, prepareTestDb, resetDb } from '../helpers/testDb';
 
 const app = createApp();

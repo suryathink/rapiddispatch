@@ -5,11 +5,11 @@ import request from 'supertest';
 import { createApp } from '@/app';
 import { pool } from '@/db/pool';
 import type { QueueMessage } from '@/domain/events';
-import { InMemoryQueue } from '@/queue/inMemory.queue';
 import { logger } from '@/utils/logger';
 import { buildSmsText, maskPhone, processMessage } from '@/workers/notificationConsumer';
 import { relayOutboxBatch } from '@/workers/outboxRelay';
 
+import { InMemoryQueue } from '../helpers/inMemoryQueue';
 import { closeDb, createAmbulance, createBookingRow, prepareTestDb, resetDb } from '../helpers/testDb';
 
 beforeAll(prepareTestDb);

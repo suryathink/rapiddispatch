@@ -10,7 +10,7 @@ import { startOutboxRelay } from './workers/outboxRelay';
 // scaled or restarted on its own.
 
 const queue = createQueue();
-logger.info('Worker starting', { queueDriver: env.QUEUE_DRIVER });
+logger.info('Worker starting', { mode: env.NODE_ENV, queueUrl: env.SQS_QUEUE_URL });
 
 const relay = startOutboxRelay(queue);
 const consumer = startNotificationConsumer(queue);
