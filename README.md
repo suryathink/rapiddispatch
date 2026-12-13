@@ -28,16 +28,17 @@ The frontend is on Vercel; the API and worker run on AWS EC2 behind Caddy (HTTPS
 
 1. [Run it](#run-it)
 2. [Architecture](#architecture)
-3. [Transactional outbox: how SMS notifications are sent](#transactional-outbox-how-sms-notifications-are-sent)
-4. [Assigning an ambulance without race conditions](#assigning-an-ambulance-without-race-conditions)
-5. [Creating a booking exactly once: idempotency keys](#creating-a-booking-exactly-once-idempotency-keys)
-6. [Booking statuses](#booking-statuses)
-7. [API](#api)
-8. [Data model](#data-model)
-9. [Frontend](#frontend)
-10. [Tests](#tests)
-11. [Design choices](#design-choices)
-12. [Known gaps and next steps](#known-gaps-and-next-steps)
+3. [A booking from start to finish: the end-to-end flow](#a-booking-from-start-to-finish-the-end-to-end-flow)
+4. [Transactional outbox: how SMS notifications are sent](#transactional-outbox-how-sms-notifications-are-sent)
+5. [Assigning an ambulance without race conditions](#assigning-an-ambulance-without-race-conditions)
+6. [Creating a booking exactly once: idempotency keys](#creating-a-booking-exactly-once-idempotency-keys)
+7. [Booking statuses](#booking-statuses)
+8. [API](#api)
+9. [Data model](#data-model)
+10. [Frontend](#frontend)
+11. [Tests](#tests)
+12. [Design choices](#design-choices)
+13. [Known gaps and next steps](#known-gaps-and-next-steps)
 
 ---
 
@@ -181,6 +182,118 @@ queue/         QueuePublisher / QueueConsumer interfaces and the SQS implementat
 ```
 
 Errors are classes (`NotFoundError`, `ConflictError`, `ValidationError`). One error middleware turns them into the JSON error format. Express 5 forwards errors from async handlers automatically, so controllers need no try/catch.
+
+---
+
+## A booking from start to finish: the end-to-end flow
+
+This section follows one booking through the whole system: what the dispatcher clicks, what is written where, how the patient's SMS travels, and how the board finds out.
+
+### 1. The pieces
+
+```
+                         ┌──────────────────────────── AWS ─────────────────────────────┐
+  Dispatcher's browser   │  EC2 (Docker Compose)                                        │
+ ┌───────────────────┐   │ ┌─────────┐    ┌──────────────┐                              │
+ │ React app (Vercel)│───┼▶│  Caddy  │───▶│  API         │──┐                           │
+ │ Board / Summary / │   │ │ (HTTPS) │    │  Express     │  │ reads & writes            │
+ │ Messages tabs     │   │ └─────────┘    │  (never      │  ▼                           │
+ │ polls every 3s    │   │                │   calls SQS) │ ┌──────────────────────────┐ │
+ └───────────────────┘   │                └──────────────┘ │  RDS Postgres            │ │
+                         │                                 │  ambulances, bookings,   │ │
+                         │                ┌──────────────┐ │  booking_status_history, │ │
+                         │                │  WORKER      │◀▶│  outbox_events,          │ │
+                         │                │ ① outbox     │ │  notifications           │ │
+                         │                │    relay     │ └──────────────────────────┘ │
+                         │                │ ② SMS        │      ┌──────────────────┐    │
+                         │                │    consumer  │◀────▶│ SQS queue + DLQ  │    │
+                         │                └──────────────┘      └──────────────────┘    │
+                         └──────────────────────────────────────────────────────────────┘
+```
+
+- **API:** handles every dispatcher action and only ever talks to Postgres.
+- **Worker:** a separate process (same code, different entrypoint) that moves events from Postgres to SQS and sends the SMS.
+- **Frontend:** polls the API every 3 seconds. Nothing is pushed to it.
+
+### 2. The lifecycle: what each click writes
+
+Every row below is **one transaction**: all of its writes commit together, or none of them do. Every status change starts by locking the booking row (`SELECT … FOR UPDATE`).
+
+| Dispatcher action | Endpoint | Written in one transaction | Patient SMS? |
+|---|---|---|---|
+| **Create booking** | `POST /bookings` | `bookings` row (status `requested`), history row `NULL → requested` | No |
+| **Assign ambulance** | `POST /bookings/:id/assign` | Lock booking; pick and lock the nearest free ambulance (`FOR UPDATE SKIP LOCKED`) and mark it `busy`; booking becomes `assigned` with ambulance and ETA; history row; **`outbox_events` row `booking.assigned`** | **Yes** |
+| **En route** | `PATCH /bookings/:id/status` | Booking `en_route`, history row | No |
+| **At pickup** | `PATCH …/status` | Booking `at_pickup`, history row | No |
+| **To hospital** | `PATCH …/status` | Booking `to_hospital`, history row | No |
+| **Complete** | `PATCH …/status` | Booking `completed`, history row, ambulance back to `available`, **`outbox_events` row `booking.completed`** | **Yes** |
+| **Cancel** (any time before `to_hospital`) | `PATCH …/status` | Booking `cancelled`, history row, ambulance freed if one was assigned | No |
+
+The API's work ends at `COMMIT`: it answers the browser immediately and never waits for the SMS.
+
+### 3. Moves are always forward, and only once
+
+Each status change runs this check while holding the booking's row lock:
+
+```
+lock booking (FOR UPDATE) → is current → target allowed? → update + history row → COMMIT
+                                     └─ no → 409 INVALID_TRANSITION, nothing written
+```
+
+The allowed moves (`server/src/domain/statusTransitions.ts`) only go forward, so:
+
+| Situation | Result |
+|---|---|
+| Booking is `to_hospital`, a late or repeated request says `at_pickup` | **409**, booking stays `to_hospital`, no history row |
+| Skipping a step (`assigned` → `at_pickup`) | **409** |
+| Double click: two requests for `en_route → at_pickup` at the same moment | The second waits on the row lock, then sees `at_pickup` already set: **one 200, one 409, one history row** |
+| Cancel and En route clicked at the same moment | Serialised by the lock: whichever runs second sees the new status and is checked against it, so the history stays consistent |
+
+All four cases are covered by integration tests in `tests/integration/status.api.test.ts`.
+
+### 4. How the patient's SMS travels (the transactional outbox)
+
+**The outbox is the `outbox_events` table:** a list of messages waiting to go out, written in the **same transaction** as the booking change.
+
+```mermaid
+sequenceDiagram
+    participant API
+    participant DB as Postgres
+    participant R as Outbox relay (worker)
+    participant Q as SQS
+    participant C as SMS consumer (worker)
+    API->>DB: BEGIN, update booking/ambulance, INSERT outbox_events (pending), COMMIT
+    loop every second
+        R->>DB: SELECT pending events FOR UPDATE SKIP LOCKED
+        R->>Q: publish event
+        R->>DB: status = published
+    end
+    Q->>C: deliver (long poll)
+    C->>DB: BEGIN, INSERT notifications (event_id UNIQUE)
+    C->>C: send SMS (logged)
+    C->>DB: COMMIT
+    C->>Q: delete message
+```
+
+| Part | What it is | Why |
+|---|---|---|
+| **Outbox** (`outbox_events`) | Event row written with the booking change | Fixes the dual-write problem: the booking change and its SMS event commit together or not at all |
+| **Relay** (`outboxRelay.ts`) | Publishes pending rows to SQS, retrying with backoff; sends directly after 30s if SQS stays down | Nothing is lost while SQS is unreachable: at-least-once delivery |
+| **Queue** (SQS + DLQ) | Carries events to the consumer; broken messages end up in the dead-letter queue | Retries, visibility timeout and long polling with no servers to run |
+| **Idempotent consumer** (`notificationConsumer.ts` + `notifications`) | Inserts a row keyed on the unique `event_id`, then sends | At-least-once means duplicates can arrive; the unique key turns them into a no-op, so one SMS per event |
+
+### 5. How the board shows it
+
+| Every | Request | Feeds |
+|---|---|---|
+| 3s | `GET /bookings?active=true` | The board columns |
+| 3s | `GET /notifications` | The Messages tab and the "SMS sent" line on each card |
+| 5s | `GET /ambulances` | The fleet strip |
+| After any click | All of the above, immediately | Instant feedback |
+
+The Messages tab shows each SMS's journey: **In outbox** (event `pending`), then **On SQS** (`published`), then **Sent** (a `notifications` row exists, via SQS or direct).
+
+**In one line:** the API only writes to Postgres; the booking change and its "send SMS" event commit together in the outbox; the worker delivers the event through SQS to a consumer that sends each SMS exactly once; and the frontend polls the API to show all of it live.
 
 ---
 
@@ -600,7 +713,7 @@ erDiagram
 ```bash
 docker compose up -d postgres   # tests use a separate database, rapiddispatch_test, created automatically
 cd server
-npm test                        # 232 tests, 20 suites
+npm test                        # 231 tests, 20 suites
 npm run typecheck
 ```
 
