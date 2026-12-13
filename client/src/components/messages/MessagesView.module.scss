@@ -1,0 +1,175 @@
+@use '@/styles/tokens' as *;
+@use '@/styles/mixins' as *;
+
+// One colour per step of the way: outbox → SQS → sent (or failed).
+$sms-state-colors: (
+  in_outbox: #d97706,
+  on_queue: #2563eb,
+  sent: $success,
+  failed: $danger,
+);
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.title {
+  font-size: 1.9rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.subtitle {
+  max-width: 760px;
+  margin-top: 4px;
+  color: $ink-soft;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+}
+
+.stat {
+  @include panel;
+
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 20px;
+}
+
+.label {
+  font-size: 0.85rem;
+  color: $ink-soft;
+}
+
+.value {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+
+  small {
+    font-size: 0.95rem;
+    font-weight: 500;
+  }
+}
+
+.scope {
+  margin-top: -8px;
+  font-size: 0.8rem;
+  color: $muted;
+}
+
+.message {
+  color: $muted;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  @include panel;
+  @include color-by(state, $sms-state-colors);
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 18px;
+  border-left: 4px solid var(--accent);
+  // New messages slide in, so a send that just happened catches the eye.
+  animation: appear 0.4s ease-out;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 0.88rem;
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 92px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+
+  // Still on its way: the dot pulses until the worker has sent it.
+  .item[data-state='in_outbox'] &,
+  .item[data-state='on_queue'] & {
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.to {
+  color: $ink-soft;
+}
+
+.type {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: $subtle-bg;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: $ink-soft;
+}
+
+.booking {
+  font-family: $font-mono;
+  font-size: 0.8rem;
+  color: $muted;
+}
+
+.time {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: $muted;
+}
+
+// Looks like a received SMS.
+.bubble {
+  align-self: flex-start;
+  max-width: 640px;
+  padding: 10px 14px;
+  border-radius: 14px 14px 14px 4px;
+  background: $subtle-bg;
+  line-height: 1.4;
+  color: $ink;
+}
+
+.note {
+  font-size: 0.8rem;
+  color: $muted;
+}

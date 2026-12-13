@@ -1,7 +1,9 @@
-import type { BookingStatus, LatLng, Priority } from '@/types';
+import type { BookingStatus, LatLng, Priority, SmsEventType, SmsState } from '@/types';
 
 export const BOOKINGS_POLL_MS = 3000;
 export const AMBULANCES_POLL_MS = 5000;
+/** Same pace as the board, so an SMS appears within seconds of the worker sending it. */
+export const NOTIFICATIONS_POLL_MS = 3000;
 /** The daily summary changes slowly; it is also refreshed right after every booking change. */
 export const SUMMARY_POLL_MS = 30000;
 
@@ -30,6 +32,18 @@ export const ACTION_LABELS: Record<BookingStatus, string> = {
   to_hospital: 'Start trip to hospital',
   completed: 'Complete trip',
   cancelled: 'Cancel booking',
+};
+
+export const SMS_STATE_LABELS: Record<SmsState, string> = {
+  in_outbox: 'In outbox',
+  on_queue: 'On SQS',
+  sent: 'Sent',
+  failed: 'Failed',
+};
+
+export const SMS_TYPE_LABELS: Record<SmsEventType, string> = {
+  'booking.assigned': 'Ambulance assigned',
+  'booking.completed': 'Trip completed',
 };
 
 export const PRIORITIES: Priority[] = ['critical', 'urgent', 'normal'];

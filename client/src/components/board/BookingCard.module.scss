@@ -105,3 +105,28 @@
   font-weight: 600;
   color: $ink;
 }
+
+// Whether the patient has been told: green once the SMS is sent, amber while it is on its way.
+.sms {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: $warning-ink;
+
+  &[data-state='sent'] {
+    color: $success;
+  }
+
+  &[data-state='failed'] {
+    color: $danger;
+  }
+}
+
+.smsDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}

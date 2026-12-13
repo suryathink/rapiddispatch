@@ -2,12 +2,14 @@ import { BookingActions } from '@/components/bookings/BookingActions';
 import { Badge } from '@/components/ui/Badge';
 import { PRIORITY_LABELS } from '@/lib/constants';
 import { maskPhone, nearestArea, timeAgo } from '@/lib/format';
-import type { Booking } from '@/types';
+import type { Booking, SmsNotification } from '@/types';
 
 import styles from './BookingCard.module.scss';
 
 type Props = {
   booking: Booking;
+  /** The newest SMS to this patient, if any (one is sent when an ambulance is assigned). */
+  sms?: SmsNotification;
   onChanged: () => void;
 };
 
@@ -21,7 +23,14 @@ function tripNote(booking: Booking): string | null {
   return null;
 }
 
-export function BookingCard({ booking, onChanged }: Props) {
+/** "SMS sent to patient 12s ago", or where it is while still on its way. */
+function smsLine(sms: SmsNotification): string {
+  if (sms.state === 'sent') return `SMS sent to patient ${timeAgo(sms.sentAt!)}`;
+  if (sms.state === 'failed') return 'SMS to patient failed';
+  return 'SMS to patient on its way…';
+}
+
+export function BookingCard({ booking, sms, onChanged }: Props) {
   const { lat, lng } = booking.pickup;
   const note = tripNote(booking);
 
@@ -62,6 +71,13 @@ export function BookingCard({ booking, onChanged }: Props) {
         </div>
       ) : (
         booking.status === 'requested' && <p className={styles.waiting}>Waiting for an ambulance</p>
+      )}
+
+      {sms && (
+        <p className={styles.sms} data-state={sms.state}>
+          <span className={styles.smsDot} aria-hidden="true" />
+          {smsLine(sms)}
+        </p>
       )}
 
       <BookingActions booking={booking} onChanged={onChanged} />

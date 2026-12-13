@@ -4,11 +4,12 @@ import { secondsAgo } from '@/lib/format';
 
 import styles from './Header.module.scss';
 
-export type View = 'board' | 'summary';
+export type View = 'board' | 'summary' | 'messages';
 
 const TABS: { view: View; label: string }[] = [
   { view: 'board', label: 'Board' },
   { view: 'summary', label: 'Summary' },
+  { view: 'messages', label: 'Messages' },
 ];
 
 type Props = {

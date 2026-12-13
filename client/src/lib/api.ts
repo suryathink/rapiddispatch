@@ -6,6 +6,7 @@ import type {
   CreateBookingInput,
   DailySummary,
   FieldIssue,
+  SmsNotification,
 } from '@/types';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api';
@@ -109,4 +110,8 @@ export const api = {
   /** date is YYYY-MM-DD in IST. */
   getDailySummary: (date: string, signal?: AbortSignal) =>
     request<DailySummary>(`/reports/daily-summary?date=${encodeURIComponent(date)}`, { signal }),
+
+  /** The newest patient SMS, newest first: sent ones and those still on their way. */
+  listNotifications: (signal?: AbortSignal) =>
+    request<{ data: SmsNotification[] }>('/notifications?limit=100', { signal }),
 };

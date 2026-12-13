@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { FleetStrip } from '@/components/fleet/FleetStrip';
 import { PRIORITIES, PRIORITY_LABELS } from '@/lib/constants';
-import type { Ambulance, Booking, Priority } from '@/types';
+import type { Ambulance, Booking, Priority, SmsNotification } from '@/types';
 
 import { Board } from './Board';
 import styles from './BoardView.module.scss';
@@ -13,13 +13,23 @@ type Props = {
   bookingsError: Error | null;
   ambulances: Ambulance[] | null;
   ambulancesError: Error | null;
+  /** The newest patient SMS for each booking id. */
+  latestSmsByBooking: Map<number, SmsNotification>;
   onChanged: () => void;
 };
 
 type Filter = 'all' | Priority;
 
 /** The Board page: fleet at the top, then the dispatch board with a priority filter. */
-export function BoardView({ bookings, bookingsLoading, bookingsError, ambulances, ambulancesError, onChanged }: Props) {
+export function BoardView({
+  bookings,
+  bookingsLoading,
+  bookingsError,
+  ambulances,
+  ambulancesError,
+  latestSmsByBooking,
+  onChanged,
+}: Props) {
   const [filter, setFilter] = useState<Filter>('all');
 
   const active = bookings ?? [];
@@ -57,7 +67,7 @@ export function BoardView({ bookings, bookingsLoading, bookingsError, ambulances
           Could not load bookings: {bookingsError.message}
         </p>
       ) : (
-        <Board bookings={shown} onChanged={onChanged} />
+        <Board bookings={shown} latestSmsByBooking={latestSmsByBooking} onChanged={onChanged} />
       )}
     </div>
   );

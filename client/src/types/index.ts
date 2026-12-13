@@ -65,3 +65,31 @@ export type DailySummary = {
   /** How many bookings the average is based on. */
   pickupsMeasured: number;
 };
+
+/**
+ * Where a patient SMS is on its way (GET /api/notifications):
+ *   in_outbox  saved with the booking change, not yet published (attempts > 0: SQS is being retried)
+ *   on_queue   published to SQS, waiting for the worker
+ *   sent       sent by the worker
+ *   failed     the worker gave up after 24h
+ */
+export type SmsState = 'in_outbox' | 'on_queue' | 'sent' | 'failed';
+export type SmsEventType = 'booking.assigned' | 'booking.completed';
+
+export type SmsNotification = {
+  eventId: number;
+  bookingId: number;
+  type: SmsEventType;
+  patientName: string;
+  /** Masked by the API, e.g. 98XXXXXX10. */
+  to: string;
+  message: string;
+  state: SmsState;
+  /** How it was sent: through SQS, or directly by the worker while SQS was down. */
+  via: 'sqs' | 'direct' | null;
+  attempts: number;
+  createdAt: string;
+  sentAt: string | null;
+  /** Seconds from the booking change to the SMS being sent. */
+  deliverySeconds: number | null;
+};
