@@ -9,12 +9,6 @@ import {
 } from '@/queries/notifications.db';
 import { logger } from '@/utils/logger';
 
-/** '9876543210' → '98XXXXXX10'. Phone numbers are personal data and never logged in full. */
-export function maskPhone(phone: string): string {
-  if (phone.length <= 4) return 'X'.repeat(phone.length);
-  return phone.slice(0, 2) + 'X'.repeat(phone.length - 4) + phone.slice(-2);
-}
-
 /** The SMS text for an event. */
 export function buildSmsText(message: QueueMessage): string {
   const { payload } = message;
@@ -53,7 +47,9 @@ export async function sendNotificationOnce(message: QueueMessage, deliveredVia: 
     logger.info('SMS sent', {
       eventId: message.eventId,
       type: message.type,
-      to: maskPhone(message.payload.phone),
+      // Not masked: this is an assignment with made-up data. A real production system would mask the phone (e.g. 98XXXXXX10)
+      // in logs, since logs are copied to many places and kept for a long time.
+      to: message.payload.phone,
       via: deliveredVia,
       sms: smsText,
     });
@@ -70,7 +66,11 @@ export async function sendNotificationOnce(message: QueueMessage, deliveredVia: 
  */
 export type SmsState = 'in_outbox' | 'on_queue' | 'sent' | 'failed';
 
-/** One entry of GET /api/notifications. The phone is masked: the page is on a shared screen. */
+/**
+ * One entry of GET /api/notifications.
+ * The phone is not masked: this is an assignment with made-up data. A real production system would mask it
+ * (e.g. 98XXXXXX10), because the Messages page is shown on a shared dispatch screen.
+ */
 export type SmsFeedItem = {
   eventId: number;
   bookingId: number;
@@ -109,7 +109,7 @@ export function toSmsFeedItem(row: NotificationFeedRow): SmsFeedItem {
     bookingId: row.payload.bookingId,
     type: row.eventType,
     patientName: row.payload.patientName,
-    to: maskPhone(row.payload.phone),
+    to: row.payload.phone,
     message: row.message ?? buildSmsText(queued),
     state: smsState(row),
     via: row.deliveredVia,

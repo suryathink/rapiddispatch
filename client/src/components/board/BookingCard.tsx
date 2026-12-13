@@ -1,7 +1,7 @@
 import { BookingActions } from '@/components/bookings/BookingActions';
 import { Badge } from '@/components/ui/Badge';
 import { PRIORITY_LABELS } from '@/lib/constants';
-import { maskPhone, nearestArea, timeAgo } from '@/lib/format';
+import { nearestArea, timeAgo } from '@/lib/format';
 import type { Booking, SmsNotification } from '@/types';
 
 import styles from './BookingCard.module.scss';
@@ -49,7 +49,9 @@ export function BookingCard({ booking, sms, onChanged }: Props) {
 
       <div>
         <h4 className={styles.name}>{booking.patientName}</h4>
-        <p className={styles.phone}>{maskPhone(booking.phone)}</p>
+        {/* Not masked: this is an assignment with made-up data. A real production system would mask the phone (e.g. 98XXXXXX10),
+            because the board is shown on a shared screen. */}
+        <p className={styles.phone}>{booking.phone}</p>
       </div>
 
       <dl className={styles.route}>

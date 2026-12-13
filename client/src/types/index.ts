@@ -81,7 +81,7 @@ export type SmsNotification = {
   bookingId: number;
   type: SmsEventType;
   patientName: string;
-  /** Masked by the API, e.g. 98XXXXXX10. */
+  /** The patient's phone, in full (a real production system would mask it). */
   to: string;
   message: string;
   state: SmsState;

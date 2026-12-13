@@ -1,11 +1,5 @@
 import { AREAS } from '@/lib/constants';
 
-/** '9876543210' → '98XXXXXX10'. The board is on a shared screen, so phone numbers are masked. */
-export function maskPhone(phone: string): string {
-  if (phone.length <= 4) return phone;
-  return phone.slice(0, 2) + 'X'.repeat(phone.length - 4) + phone.slice(-2);
-}
-
 export const PHONE_LENGTH = 10;
 
 /** Keeps digits only, at most 10. Used while typing, so an 11th digit is simply ignored. */

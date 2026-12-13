@@ -232,7 +232,7 @@ sequenceDiagram
     Q-->>C: message
     C->>DB: BEGIN, INSERT notifications (event_id UNIQUE)
     Note over C,DB: 0 rows inserted = already sent: skip
-    C->>C: send SMS (logged, phone masked)
+    C->>C: send SMS (logged)
     C->>DB: COMMIT
     C->>Q: DeleteMessage
 ```
@@ -276,7 +276,7 @@ There is no real SMS provider, so "sending" is a log line. To make sends visible
 | **Sent** | The worker sent it, with the path (`sqs`, or `direct` when SQS was down) and seconds since the booking change | a `notifications` row exists |
 | **Failed** | The relay gave up after 24h | outbox event `failed` |
 
-The feed is the outbox joined to `notifications` on `event_id`. A *Sent* entry is therefore proof the SMS went out: the notification row commits in the same transaction as the send. Each `notifications` row records `delivered_via` (`sqs` from the consumer, `direct` from the relay's fallback). Phone numbers are masked in the response. In production an SMS usually takes about a second, so most entries go straight from *In outbox* to *Sent* between two polls.
+The feed is the outbox joined to `notifications` on `event_id`. A *Sent* entry is therefore proof the SMS went out: the notification row commits in the same transaction as the send. Each `notifications` row records `delivered_via` (`sqs` from the consumer, `direct` from the relay's fallback). In production an SMS usually takes about a second, so most entries go straight from *In outbox* to *Sent* between two polls.
 
 ---
 
@@ -391,7 +391,7 @@ Base path `/api`, JSON everywhere. In production: `https://api.rapid-dispatch.su
 | `PATCH` | `/bookings/:id/status` | `{ "status": "en_route" }`: move to the next status |
 | `GET` | `/ambulances` | Fleet with status (`?status=available`), and the active booking id for busy ones |
 | `GET` | `/reports/daily-summary` | `?date=YYYY-MM-DD` (IST; default today): bookings per status, and average minutes from `requested` to `at_pickup` |
-| `GET` | `/notifications` | `?limit=` (max 100, default 50): the newest patient SMS, newest first, each with its state (`in_outbox` → `on_queue` → `sent`, or `failed`), how it was sent (`sqs`, or `direct` when SQS was down), and seconds from the booking change to the send. Phones are masked |
+| `GET` | `/notifications` | `?limit=` (max 100, default 50): the newest patient SMS, newest first, each with its state (`in_outbox` → `on_queue` → `sent`, or `failed`), how it was sent (`sqs`, or `direct` when SQS was down), and seconds from the booking change to the send |
 | `GET` | `/health` | Database, SQS and worker status. `503` only when the database is down |
 
 **Create a booking:**
@@ -514,12 +514,13 @@ erDiagram
 - **Three pages, switched by tabs** (no router needed):
   - **Board:** the fleet strip at the top, then a five-column board (requested → to hospital) with a priority filter.
   - **Summary:** the daily report, with a date picker.
-  - **Messages:** every patient SMS, live. Each one moves from *In outbox* to *On SQS* to *Sent* as the worker handles it, showing the text, the masked number, the delivery path and how long it took. It's read from the `notifications` table, which the worker writes in the same transaction as the send, so an entry marked *Sent* has really been sent. Reviewers can watch the transactional outbox work without reading the worker's logs.
+  - **Messages:** every patient SMS, live. Each one moves from *In outbox* to *On SQS* to *Sent* as the worker handles it, showing the text, the phone number, the delivery path and how long it took. It's read from the `notifications` table, which the worker writes in the same transaction as the send, so an entry marked *Sent* has really been sent. Reviewers can watch the transactional outbox work without reading the worker's logs.
 - **Cards:**
   - critical bookings come first in every column, with a red outline;
-  - each card shows the masked phone, where the pickup is (nearest known area), the hospital, and the ambulance with its ETA;
+  - each card shows the phone, where the pickup is (nearest known area), the hospital, and the ambulance with its ETA;
   - its buttons come from `allowedTransitions`;
   - a line shows whether the patient's SMS has been sent yet.
+- **Phone numbers are shown and logged in full,** because this is an assignment with made-up data. A real production system would mask them (e.g. `98XXXXXX10`) on the shared dispatch screen and in logs.
 - **New booking** opens a pop-up form. Validation errors from the API appear under the matching fields, and every other error shows as a toast with the server's message.
 - **Real-time is done by polling:** bookings and messages every 3s, the fleet every 5s, the summary every 30s, and everything immediately after any change. `usePolling`:
   - uses a `setTimeout` chain, so requests never overlap;

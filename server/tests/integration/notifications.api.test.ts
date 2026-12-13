@@ -49,7 +49,7 @@ describe('GET /api/notifications', () => {
       bookingId,
       type: 'booking.assigned',
       patientName: 'Kiran Rao',
-      to: '98XXXXXX10',
+      to: '9876543210',
       state: 'in_outbox',
       via: null,
       sentAt: null,
@@ -66,12 +66,6 @@ describe('GET /api/notifications', () => {
     expect(sent).toMatchObject({ state: 'sent', via: 'sqs', message: waiting.message });
     expect(new Date(sent.sentAt).getTime()).toBeGreaterThanOrEqual(new Date(sent.createdAt).getTime());
     expect(sent.deliverySeconds).toBeGreaterThanOrEqual(0);
-  });
-
-  it('never returns the full phone number', async () => {
-    await assignedBooking();
-    const res = await request(app).get('/api/notifications');
-    expect(JSON.stringify(res.body)).not.toContain('9876543210');
   });
 
   it('shows retries while SQS is down, then "direct" when the worker sent it itself', async () => {

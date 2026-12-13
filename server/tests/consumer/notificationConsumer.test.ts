@@ -3,7 +3,7 @@ import request from 'supertest';
 import { createApp } from '@/app';
 import { pool } from '@/db/pool';
 import type { QueueMessage } from '@/domain/events';
-import { buildSmsText, maskPhone } from '@/services/notifications.service';
+import { buildSmsText } from '@/services/notifications.service';
 import { logger } from '@/utils/logger';
 import { processMessage } from '@/workers/notificationConsumer';
 import { relayOutboxBatch } from '@/workers/outboxRelay';
@@ -63,14 +63,10 @@ describe('SMS text', () => {
       'Hi Meena, your trip to NIMS Hospital is complete. Take care. RapidDispatch',
     );
   });
-
-  it('masks phone numbers for logs', () => {
-    expect(maskPhone('9876543210')).toBe('98XXXXXX10');
-  });
 });
 
 describe('processMessage', () => {
-  it('sends once: records the notification, logs the SMS with a masked phone, deletes the message', async () => {
+  it('sends once: records the notification, logs the SMS with the phone, deletes the message', async () => {
     const queue = new InMemoryQueue();
     const event = assignedEvent();
     await queue.publish(event);
@@ -88,8 +84,7 @@ describe('processMessage', () => {
       },
     ]);
     const smsLog = info.mock.calls.find(([msg]) => msg === 'SMS sent');
-    expect(smsLog?.[1]).toMatchObject({ to: '98XXXXXX10' });
-    expect(JSON.stringify(info.mock.calls)).not.toContain('9876543210');
+    expect(smsLog?.[1]).toMatchObject({ to: '9876543210' });
     expect(queue.inFlightCount).toBe(0);
   });
 
