@@ -352,6 +352,25 @@ sequenceDiagram
 
 Events are written for `booking.assigned` (in the assign transaction) and `booking.completed` (in the status-update transaction). The event payload carries everything the SMS needs (name, phone, vehicle, ETA, hospital), so the consumer never has to call the API.
 
+### Why a transaction, and what the outbox gives us
+
+**Why one transaction:** a booking change touches several rows (booking, ambulance, history, event). One transaction makes them **all-or-nothing**: no ambulance left `busy` for a booking that was never assigned, and no SMS event for a change that rolled back.
+
+**What the outbox gives us:**
+- **No lost and no ghost SMS:** the event is saved if and only if the booking change is saved.
+- **The API never depends on SQS:** no network call inside the transaction, so row locks stay short, and bookings keep working while SQS is slow or down.
+- **Guaranteed delivery:** events wait in Postgres and are retried until delivered (at-least-once). The idempotent consumer turns that into one SMS per event.
+- **An audit trail:** every event, its attempts and its delivery are recorded, which the Messages tab shows.
+
+**At a much larger scale:**
+- **More relays:** `FOR UPDATE SKIP LOCKED` lets many relay workers run side by side, each claiming different events, with no coordination.
+- **More consumers:** SQS scales on its own, and consumers can be added (or moved to Lambda) independently of the API.
+- **More services listening:** publish to SNS and fan out to one SQS queue per service (billing, analytics, hospital alerts) without changing the API.
+- **No polling:** replace the polling relay with change data capture (Debezium reading the Postgres write-ahead log), which removes polling load and latency.
+- **A table that doesn't grow forever:** delete or partition old published events after a retention period.
+
+The core guarantee doesn't change with scale: a booking change and its event are committed together.
+
 ### Outbox relay (`server/src/workers/outboxRelay.ts`)
 
 - **Runs every second** and claims up to 20 due events with `FOR UPDATE SKIP LOCKED`. Several worker copies can run side by side without publishing the same event twice at once.
