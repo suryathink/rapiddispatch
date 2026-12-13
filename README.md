@@ -8,6 +8,19 @@ Ambulance booking and dispatch for one city (Hyderabad). A dispatcher creates bo
 
 All data is made up.
 
+## Live
+
+| | URL |
+|---|---|
+| Dispatcher board | https://rapid-dispatch.suryathink.com |
+| API base | https://api.rapid-dispatch.suryathink.com/api |
+| Health (database, SQS, worker) | https://api.rapid-dispatch.suryathink.com/api/health |
+| Active bookings | https://api.rapid-dispatch.suryathink.com/api/bookings?active=true |
+| Fleet | https://api.rapid-dispatch.suryathink.com/api/ambulances |
+| Daily summary | https://api.rapid-dispatch.suryathink.com/api/reports/daily-summary |
+
+The frontend is on Vercel; the API and worker run on EC2 in Sydney behind Caddy (HTTPS), with RDS Postgres and SQS in the same region. See [Deployment](#deployment-aws-sydney--vercel).
+
 ---
 
 ## Contents
@@ -74,7 +87,7 @@ npm run dev               # http://localhost:5173
 
 In production mode the server refuses to start, and lists every problem at once, if a setting is missing or still a development value: a LocalStack endpoint, the `test` keys, only one of the two AWS keys, a localhost database, a non-AWS queue URL or a missing CORS origin.
 
-`npm run prod` in `client/` builds the frontend and serves it at http://localhost:4173.
+`npm run prod` in `client/` builds the frontend and serves it at http://localhost:4173. The build calls the API URL in `client/.env.production` (the deployed API); to point a local build at your local API, put `VITE_API_URL=http://localhost:4000/api` in `client/.env.production.local`.
 
 ### Deployment (AWS Sydney + Vercel)
 
@@ -104,21 +117,25 @@ flowchart LR
 **One-time setup:**
 1. **IAM role:** create a role for EC2 with the SQS policy (`sqs:SendMessage`, `ReceiveMessage`, `DeleteMessage`, `GetQueueAttributes` on the queue ARN).
 2. **EC2:** launch in Sydney with:
-   - Ubuntu Server 24.04 LTS, `t3.micro` (or `t3.small`);
+   - Ubuntu Server LTS (26.04 here), `t3.micro` (or `t3.small`);
    - the IAM role from step 1;
    - a security group allowing 80 and 443 from anywhere, and 22 from anywhere too: GitHub Actions deploys over SSH from changing IP addresses. That's safe because the EC2 Ubuntu image accepts only SSH keys, never passwords;
    - under *Advanced details*, **Metadata response hop limit: 2**. Containers are one network hop further from the instance, and with the default of 1 they can't reach the IAM role's credentials.
 
-   Then install Docker and the Compose plugin.
+   Then install Docker and the Compose plugin:
+   ```bash
+   sudo apt-get update && sudo apt-get install -y docker.io docker-compose-v2
+   sudo systemctl enable --now docker && sudo usermod -aG docker ubuntu
+   ```
 3. **RDS:** in its security group, allow port 5432 **from the EC2 instance's security group**.
-4. **Domain:** point `API_DOMAIN` at the instance's IP. Without your own domain, `<ip-with-dashes>.sslip.io` works (e.g. `13-55-10-20.sslip.io`); Caddy gets a real certificate for it.
+4. **Domain:** an `A` record for `API_DOMAIN` (here `api.rapid-dispatch.suryathink.com`) pointing at the instance's Elastic IP. Without your own domain, `<ip-with-dashes>.sslip.io` works (e.g. `13-55-10-20.sslip.io`). Either way Caddy gets a real certificate for it.
 5. **On the server**, create `~/rapiddispatch/` containing:
    - `.env` with `API_DOMAIN=…`;
-   - `.env.production`, as in the template but with **no AWS keys** and with `CORS_ORIGIN=https://<your-app>.vercel.app`.
+   - `.env.production`, as in the template but with **no AWS keys** and with `CORS_ORIGIN` set to the frontend's URL (a comma-separated list if there are several).
 
    The image already contains the RDS certificate bundle, so `DATABASE_URL` keeps `sslrootcert=certs/rds-global-bundle.pem`.
 6. **GitHub:** add the secrets `EC2_HOST`, `EC2_USER` (`ubuntu`) and `EC2_SSH_KEY`, then the repository **variable** `DEPLOY_ENABLED=true`. Until that variable is set, the deploy workflow is skipped, so pushes don't fail before the server exists.
-7. **Vercel:** import the repo with **Root Directory** `client` and the environment variable `VITE_API_URL=https://<API_DOMAIN>/api`. It's baked in at build time, so redeploy after changing it.
+7. **Vercel:** import the repo with **Root Directory** `client`. No environment variables: the API URL comes from `client/.env.production` in the repo (it's public anyway, since it ends up in the browser bundle). Then add the frontend domain under *Settings → Domains* and its `CNAME` record at the DNS provider.
 
 ---
 
@@ -349,7 +366,7 @@ stateDiagram-v2
 
 ## API
 
-Base path `/api`, JSON everywhere.
+Base path `/api`, JSON everywhere. In production: `https://api.rapid-dispatch.suryathink.com/api`.
 
 | Method | Path | What it does |
 |---|---|---|

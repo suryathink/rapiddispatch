@@ -9,7 +9,7 @@ export default defineConfig(({ command, mode }) => {
     // A production build without an API URL would silently call localhost from users' browsers.
     const { VITE_API_URL } = loadEnv(mode, process.cwd(), 'VITE_');
     if (!VITE_API_URL) {
-      throw new Error('VITE_API_URL is missing. Set it in client/.env.production (or in the Vercel project settings).');
+      throw new Error('VITE_API_URL is missing. Set it in client/.env.production.');
     }
   }
 
