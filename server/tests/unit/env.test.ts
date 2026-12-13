@@ -20,15 +20,21 @@ describe('productionProblems', () => {
       'DATABASE_URL: required in production',
       'SQS_QUEUE_URL: required in production',
       'AWS_REGION: required in production',
-      'AWS_ACCESS_KEY_ID: required in production',
-      'AWS_SECRET_ACCESS_KEY: required in production',
       'CORS_ORIGIN: required in production',
     ]);
   });
 
-  it('treats blank values as missing', () => {
+  it('accepts no AWS keys at all: on EC2 the IAM role provides the credentials', () => {
+    const { AWS_ACCESS_KEY_ID: _id, AWS_SECRET_ACCESS_KEY: _secret, ...withoutKeys } = valid;
+    expect(productionProblems(withoutKeys)).toEqual([]);
+  });
+
+  it('rejects only one of the two AWS keys (blank counts as missing)', () => {
     expect(productionProblems({ ...valid, AWS_SECRET_ACCESS_KEY: '  ' })).toEqual([
-      'AWS_SECRET_ACCESS_KEY: required in production',
+      "AWS_SECRET_ACCESS_KEY: set both AWS keys, or neither to use the server's IAM role (on EC2)",
+    ]);
+    expect(productionProblems({ ...valid, AWS_ACCESS_KEY_ID: undefined })).toEqual([
+      "AWS_ACCESS_KEY_ID: set both AWS keys, or neither to use the server's IAM role (on EC2)",
     ]);
   });
 

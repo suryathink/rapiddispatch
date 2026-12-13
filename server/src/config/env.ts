@@ -34,7 +34,7 @@ const envSchema = z.object({
   AWS_REGION: z.string().default('ap-south-1'),
   // Set only in development (LocalStack). In production the SDK talks to real AWS.
   AWS_ENDPOINT_URL: z.url().optional(),
-  // Read directly by the AWS SDK; listed here so production can insist they are set.
+  // Read directly by the AWS SDK. Left unset on EC2, where the SDK uses the instance's IAM role instead.
   AWS_ACCESS_KEY_ID: z.string().optional(),
   AWS_SECRET_ACCESS_KEY: z.string().optional(),
   SQS_QUEUE_URL: z.url().default(`${LOCALSTACK_URL}/000000000000/rapiddispatch-events`),
@@ -53,16 +53,18 @@ const LOCAL_DATABASE = /@(localhost|127\.0\.0\.1)[:/]/;
  */
 export function productionProblems(raw: Record<string, string | undefined>): string[] {
   const problems: string[] = [];
-  const required = [
-    'DATABASE_URL',
-    'SQS_QUEUE_URL',
-    'AWS_REGION',
-    'AWS_ACCESS_KEY_ID',
-    'AWS_SECRET_ACCESS_KEY',
-    'CORS_ORIGIN',
-  ];
+  const required = ['DATABASE_URL', 'SQS_QUEUE_URL', 'AWS_REGION', 'CORS_ORIGIN'];
   for (const name of required) {
     if (!raw[name]?.trim()) problems.push(`${name}: required in production`);
+  }
+
+  // AWS credentials: both keys (running outside AWS, e.g. a laptop) or neither (on EC2, the SDK uses
+  // the instance's IAM role, so no keys are stored on the server). Only one of them is a mistake.
+  const hasKeyId = Boolean(raw.AWS_ACCESS_KEY_ID?.trim());
+  const hasSecret = Boolean(raw.AWS_SECRET_ACCESS_KEY?.trim());
+  if (hasKeyId !== hasSecret) {
+    const missing = hasKeyId ? 'AWS_SECRET_ACCESS_KEY' : 'AWS_ACCESS_KEY_ID';
+    problems.push(`${missing}: set both AWS keys, or neither to use the server's IAM role (on EC2)`);
   }
 
   if (raw.AWS_ENDPOINT_URL) {
