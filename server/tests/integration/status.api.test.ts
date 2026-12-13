@@ -120,6 +120,7 @@ describe('PATCH /api/bookings/:id/status: rejected moves', () => {
   it.each([
     ['assigned', 'at_pickup'], // skipping a step
     ['at_pickup', 'en_route'], // going backwards
+    ['to_hospital', 'at_pickup'], // going backwards after the patient is on board
     ['en_route', 'en_route'], // staying in place
   ] as const)('%s → %s returns 409 and changes nothing', async (from, to) => {
     const { bookingId } = await bookingIn(from);
