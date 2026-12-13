@@ -1,0 +1,94 @@
+# Deploys the API and worker to EC2 after CI passes on main (or when started by hand).
+#   1. Build the server image and push it to GitHub's container registry (ghcr.io).
+#   2. Copy docker-compose.prod.yml and the Caddyfile to the server.
+#   3. Over SSH: pull the new image and restart with `docker compose up -d`.
+# The frontend is deployed separately by Vercel on every push.
+#
+# Switched on by the repository variable DEPLOY_ENABLED=true (Settings → Secrets and variables →
+# Actions → Variables), so pushes don't fail before the server exists. Then also add these secrets:
+#   EC2_HOST      the server's public IP or DNS name
+#   EC2_USER      the SSH user (ubuntu on the Ubuntu image)
+#   EC2_SSH_KEY   the private key (.pem) for that user
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer one waits instead of racing the current one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/rapiddispatch-server
+
+jobs:
+  deploy:
+    # Only when deployment is switched on, and only commits whose CI run succeeded.
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The exact commit CI tested, not whatever main points at by now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Image tag (commit SHA)
+        id: tag
+        run: echo "sha=$(git rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./server
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.tag.outputs.sha }}
+            ${{ env.IMAGE }}:latest
+
+      - name: Copy compose file and Caddyfile to the server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: docker-compose.prod.yml,infra/Caddyfile
+          target: rapiddispatch
+
+      - name: Pull the new image and restart
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          IMAGE_TAG: ${{ steps.tag.outputs.sha }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          envs: IMAGE_TAG,GHCR_USER,GHCR_TOKEN
+          script: |
+            set -e
+            cd ~/rapiddispatch
+            # The registry is private; this job's token is valid until the job ends, which is all the pull needs.
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            export IMAGE_TAG
+            docker compose -f docker-compose.prod.yml pull api worker
+            docker compose -f docker-compose.prod.yml up -d --remove-orphans
+            docker logout ghcr.io
+            docker image prune -f
+            docker compose -f docker-compose.prod.yml ps

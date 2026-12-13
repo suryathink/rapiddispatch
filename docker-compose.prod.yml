@@ -1,0 +1,59 @@
+# Production on one EC2 instance (Sydney, same region as RDS and SQS): API + worker + Caddy.
+# Postgres (RDS) and the queue (SQS) are managed AWS services, not containers.
+#
+# Lives in ~/rapiddispatch on the server next to:
+#   .env.production   app settings (no AWS keys: the instance's IAM role provides credentials)
+#   .env              compose settings: API_DOMAIN=api.example.com (and IMAGE_TAG, set by the deploy)
+#   infra/Caddyfile   copied by the deploy workflow
+# The deploy workflow (.github/workflows/deploy.yml) pulls the new image and runs `up -d`.
+
+x-server: &server
+  image: ghcr.io/suryathink/rapiddispatch-server:${IMAGE_TAG:-latest}
+  env_file: .env.production
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  api:
+    <<: *server
+    # Apply pending migrations (advisory-locked, so api and worker never run them twice), then serve.
+    command: sh -c "node dist/db/migrate.js && node dist/index.js"
+    # Only Caddy talks to the API; port 4000 is never opened to the internet.
+    expose:
+      - "4000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4000/api/health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  worker:
+    <<: *server
+    command: sh -c "node dist/db/migrate.js && node dist/worker.js"
+
+  # HTTPS in front of the API with an automatic Let's Encrypt certificate for API_DOMAIN.
+  # Needed because the Vercel frontend is served over https, and browsers block calls to an http API.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in ~/rapiddispatch/.env}
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data # certificates: kept across restarts so Let's Encrypt isn't asked again
+      - caddy_config:/config
+    depends_on:
+      - api
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -70,11 +70,55 @@ npm run dev               # http://localhost:5173
 
 - **Database:** Amazon RDS for PostgreSQL (TLS verified with the RDS certificate bundle)
 - **Queue:** Amazon SQS standard queue + dead-letter queue
-- **Credentials:** an IAM user that may only use SQS
+- **Credentials:** on a laptop, access keys of an IAM user that may only use SQS. On EC2, no keys at all: the instance's IAM role.
 
-In production mode the server refuses to start, and lists every problem at once, if a setting is missing or still a development value: a LocalStack endpoint, the `test` keys, a localhost database, a non-AWS queue URL or a missing CORS origin.
+In production mode the server refuses to start, and lists every problem at once, if a setting is missing or still a development value: a LocalStack endpoint, the `test` keys, only one of the two AWS keys, a localhost database, a non-AWS queue URL or a missing CORS origin.
 
 `npm run prod` in `client/` builds the frontend and serves it at http://localhost:4173.
+
+### Deployment (AWS Sydney + Vercel)
+
+```mermaid
+flowchart LR
+    U["Dispatcher's browser"] -- "https" --> V["Vercel<br/>React build"]
+    U -- "https://API_DOMAIN/api" --> C
+    subgraph EC2["EC2, ap-southeast-2 (Sydney)"]
+        C["Caddy<br/>automatic HTTPS"] --> A["api container"]
+        W["worker container"]
+    end
+    A --> R[("RDS Postgres<br/>Sydney")]
+    W --> R
+    W <--> Q[["SQS + DLQ<br/>Sydney"]]
+```
+
+- **CI** (`.github/workflows/ci.yml`): every push runs typecheck, format check and all tests against a real Postgres for the server, and lint, format check and a production build for the client.
+- **Deploy** (`.github/workflows/deploy.yml`): after CI passes on `main`:
+  1. builds the server image and pushes it to `ghcr.io`, tagged with the commit SHA;
+  2. copies `docker-compose.prod.yml` and `infra/Caddyfile` to the server;
+  3. over SSH, pulls the image and runs `docker compose up -d`.
+
+  On start, the API and worker apply any pending migrations; an advisory lock makes sure only one of them runs them.
+- **Frontend:** Vercel builds `client/` on every push (`client/vercel.json`).
+- **Everything that talks to the database is in one region.** EC2, RDS and SQS are all in Sydney: each assignment makes several database round trips, so they must be local. For users in India, all three would move to Mumbai together.
+
+**One-time setup:**
+1. **IAM role:** create a role for EC2 with the SQS policy (`sqs:SendMessage`, `ReceiveMessage`, `DeleteMessage`, `GetQueueAttributes` on the queue ARN).
+2. **EC2:** launch in Sydney with:
+   - Ubuntu Server 24.04 LTS, `t3.micro` (or `t3.small`);
+   - the IAM role from step 1;
+   - a security group allowing 80 and 443 from anywhere, and 22 from anywhere too: GitHub Actions deploys over SSH from changing IP addresses. That's safe because the EC2 Ubuntu image accepts only SSH keys, never passwords;
+   - under *Advanced details*, **Metadata response hop limit: 2**. Containers are one network hop further from the instance, and with the default of 1 they can't reach the IAM role's credentials.
+
+   Then install Docker and the Compose plugin.
+3. **RDS:** in its security group, allow port 5432 **from the EC2 instance's security group**.
+4. **Domain:** point `API_DOMAIN` at the instance's IP. Without your own domain, `<ip-with-dashes>.sslip.io` works (e.g. `13-55-10-20.sslip.io`); Caddy gets a real certificate for it.
+5. **On the server**, create `~/rapiddispatch/` containing:
+   - `.env` with `API_DOMAIN=…`;
+   - `.env.production`, as in the template but with **no AWS keys** and with `CORS_ORIGIN=https://<your-app>.vercel.app`.
+
+   The image already contains the RDS certificate bundle, so `DATABASE_URL` keeps `sslrootcert=certs/rds-global-bundle.pem`.
+6. **GitHub:** add the secrets `EC2_HOST`, `EC2_USER` (`ubuntu`) and `EC2_SSH_KEY`, then the repository **variable** `DEPLOY_ENABLED=true`. Until that variable is set, the deploy workflow is skipped, so pushes don't fail before the server exists.
+7. **Vercel:** import the repo with **Root Directory** `client` and the environment variable `VITE_API_URL=https://<API_DOMAIN>/api`. It's baked in at build time, so redeploy after changing it.
 
 ---
 
@@ -504,5 +548,5 @@ Client checks: `npm run lint` and `npm run build` in `client/`.
 - **Operations:**
   - metrics on outbox lag and SQS errors;
   - an alarm on dead-letter queue depth;
-  - CI (typecheck, lint, tests) and an automated deployment (API and worker on EC2 or ECS, frontend on Vercel).
+  - zero-downtime deploys (today `docker compose up -d` restarts the API for a few seconds); ECS or a second instance behind a load balancer would fix that.
 - **Outbox clean-up.** A scheduled job to delete published events after a retention period, so the table doesn't grow forever.

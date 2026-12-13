@@ -1,0 +1,7 @@
+# Caddy terminates HTTPS for the API and forwards to the api container.
+# The certificate for API_DOMAIN is obtained and renewed automatically (Let's Encrypt);
+# that needs ports 80 and 443 open and the domain pointing at this server.
+{$API_DOMAIN} {
+	encode gzip
+	reverse_proxy api:4000
+}
