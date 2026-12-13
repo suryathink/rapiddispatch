@@ -265,6 +265,19 @@ Bookings keep working: the API never calls SQS, and events wait safely in Postgr
 
 `GET /api/health` shows all of this: whether SQS is reachable, and whether the worker is keeping up (judged from the age of the oldest pending outbox event).
 
+### Seeing it work: the Messages page
+
+There is no real SMS provider, so "sending" is a log line. To make sends visible without reading logs, `GET /api/notifications` and the **Messages** tab show every patient SMS and where it is:
+
+| State | Meaning | How it's derived |
+|---|---|---|
+| **In outbox** | Saved with the booking change; not yet published (retry count shown while SQS is failing) | outbox event `pending`, no notification yet |
+| **On SQS** | Published; waiting for the consumer | outbox event `published`, no notification yet |
+| **Sent** | The worker sent it, with the path (`sqs`, or `direct` when SQS was down) and seconds since the booking change | a `notifications` row exists |
+| **Failed** | The relay gave up after 24h | outbox event `failed` |
+
+The feed is the outbox joined to `notifications` on `event_id`. A *Sent* entry is therefore proof the SMS went out: the notification row commits in the same transaction as the send. Each `notifications` row records `delivered_via` (`sqs` from the consumer, `direct` from the relay's fallback). Phone numbers are masked in the response. In production an SMS usually takes about a second, so most entries go straight from *In outbox* to *Sent* between two polls.
+
 ---
 
 ## Assigning an ambulance without race conditions
@@ -480,6 +493,8 @@ erDiagram
         bigint event_id UK "the idempotency key"
         bigint booking_id
         text message
+        text delivered_via "sqs or direct"
+        timestamptz sent_at
     }
 ```
 
@@ -490,7 +505,7 @@ erDiagram
 - **Indexes match the queries:**
   - status + priority + created_at for the board;
   - a partial index on due pending outbox events for the relay.
-- **`notifications` deliberately has no foreign key.** The consumer acts only on the event payload and could run as a separate service.
+- **`notifications` deliberately has no foreign key.** The consumer acts only on the event payload and could run as a separate service. The Messages feed joins it to `outbox_events` only for reading, in the API.
 
 ---
 
@@ -519,7 +534,7 @@ erDiagram
 ```bash
 docker compose up -d postgres   # tests use a separate database, rapiddispatch_test, created automatically
 cd server
-npm test                        # 225 tests, 19 suites
+npm test                        # 232 tests, 20 suites
 npm run typecheck
 ```
 
@@ -531,7 +546,8 @@ npm run typecheck
 | Concurrency (integration) | 1 ambulance + 5 parallel assigns = exactly one success; the same booking assigned twice in parallel = one 200, one 409 |
 | Lifecycle (integration) | requested → completed frees the ambulance and writes history and outbox rows; invalid moves return 409 |
 | Outbox (integration) | Publish order, no double publish, retry backoff, direct send after 30s, give up after 24h |
-| Consumer | The same event delivered twice = one notification row and one SMS; malformed messages are left for the DLQ |
+| Consumer | The same event delivered twice = one notification row and one SMS; malformed messages are left for the DLQ; the delivery path is recorded |
+| Notifications feed (integration) | An SMS moves from in outbox to on SQS to sent; SQS down shows retries, then sent directly; failed events; newest first and limit; phones never returned in full |
 | Idempotency (integration) | A retry with the same key returns the same booking; a request racing an uncommitted identical one waits and returns its booking; the same key with a different body gives 422; a missing or malformed key gives 400 |
 | Health, reports, transactions | SQS down shows "degraded"; daily summary in IST; a connection dropped mid-transaction does not crash the worker |
 
@@ -570,4 +586,5 @@ Client checks: `npm run lint` and `npm run build` in `client/`.
   - metrics on outbox lag and SQS errors;
   - an alarm on dead-letter queue depth;
   - zero-downtime deploys (today `docker compose up -d` restarts the API for a few seconds); ECS or a second instance behind a load balancer would fix that.
-- **Outbox clean-up.** A scheduled job to delete published events after a retention period, so the table doesn't grow forever.
+- **Outbox clean-up.** A scheduled job to delete published events after a retention period, so the table doesn't grow forever. The Messages feed reads the outbox, so it would show only that retention window (or switch to reading `notifications` for older entries).
+- **A real SMS provider** (e.g. AWS SNS or Twilio) in place of the log line, with its delivery receipts shown on the Messages page. In India this needs DLT sender registration.
