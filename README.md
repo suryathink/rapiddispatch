@@ -18,6 +18,7 @@ All data is made up.
 | Active bookings | https://api.rapid-dispatch.suryathink.com/api/bookings?active=true |
 | Fleet | https://api.rapid-dispatch.suryathink.com/api/ambulances |
 | Daily summary | https://api.rapid-dispatch.suryathink.com/api/reports/daily-summary |
+| Patient SMS (sent and on their way) | https://api.rapid-dispatch.suryathink.com/api/notifications |
 
 The frontend is on Vercel; the API and worker run on EC2 in Sydney behind Caddy (HTTPS), with RDS Postgres and SQS in the same region. See [Deployment](#deployment-aws-sydney--vercel).
 
@@ -377,6 +378,7 @@ Base path `/api`, JSON everywhere. In production: `https://api.rapid-dispatch.su
 | `PATCH` | `/bookings/:id/status` | `{ "status": "en_route" }`: move to the next status |
 | `GET` | `/ambulances` | Fleet with status (`?status=available`), and the active booking id for busy ones |
 | `GET` | `/reports/daily-summary` | `?date=YYYY-MM-DD` (IST; default today): bookings per status, and average minutes from `requested` to `at_pickup` |
+| `GET` | `/notifications` | `?limit=` (max 100, default 50): the newest patient SMS, newest first, each with its state (`in_outbox` → `on_queue` → `sent`, or `failed`), how it was sent (`sqs`, or `direct` when SQS was down), and seconds from the booking change to the send. Phones are masked |
 | `GET` | `/health` | Database, SQS and worker status. `503` only when the database is down |
 
 **Create a booking:**
@@ -494,15 +496,17 @@ erDiagram
 
 ## Frontend
 
-- **Two pages, switched by tabs** (no router needed):
+- **Three pages, switched by tabs** (no router needed):
   - **Board:** the fleet strip at the top, then a five-column board (requested → to hospital) with a priority filter.
   - **Summary:** the daily report, with a date picker.
+  - **Messages:** every patient SMS, live. Each one moves from *In outbox* to *On SQS* to *Sent* as the worker handles it, showing the text, the masked number, the delivery path and how long it took. It's read from the `notifications` table, which the worker writes in the same transaction as the send, so an entry marked *Sent* has really been sent. Reviewers can watch the transactional outbox work without reading the worker's logs.
 - **Cards:**
   - critical bookings come first in every column, with a red outline;
   - each card shows the masked phone, where the pickup is (nearest known area), the hospital, and the ambulance with its ETA;
-  - its buttons come from `allowedTransitions`.
+  - its buttons come from `allowedTransitions`;
+  - a line shows whether the patient's SMS has been sent yet.
 - **New booking** opens a pop-up form. Validation errors from the API appear under the matching fields, and every other error shows as a toast with the server's message.
-- **Real-time is done by polling:** bookings every 3s, the fleet every 5s, the summary every 30s, and everything immediately after any change. `usePolling`:
+- **Real-time is done by polling:** bookings and messages every 3s, the fleet every 5s, the summary every 30s, and everything immediately after any change. `usePolling`:
   - uses a `setTimeout` chain, so requests never overlap;
   - aborts the in-flight request before starting a new one, so a stale response can't overwrite a newer one;
   - pauses while the tab is hidden;
