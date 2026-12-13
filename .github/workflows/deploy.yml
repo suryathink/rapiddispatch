@@ -88,6 +88,9 @@ jobs:
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             export IMAGE_TAG
             docker compose -f docker-compose.prod.yml pull api worker
+            # Remember the deployed tag in .env (Compose reads it), so a manual `docker compose up -d` on the
+            # server reuses this image instead of looking for :latest, which needs a registry login.
+            sed -i '/^IMAGE_TAG=/d' .env && echo "IMAGE_TAG=$IMAGE_TAG" >> .env
             docker compose -f docker-compose.prod.yml up -d --remove-orphans
             docker logout ghcr.io
             docker image prune -f
