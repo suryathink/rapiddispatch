@@ -498,6 +498,71 @@ erDiagram
     }
 ```
 
+### Tables at a glance
+
+| Table | One row is… | Written by | Read by | Why it matters |
+|---|---|---|---|---|
+| `ambulances` | One vehicle in the fleet | Seed; assign (→ busy); complete/cancel (→ available) | Assignment, fleet strip, Summary page | The pool the dispatcher assigns from. `status` is what assignment locks and flips |
+| `bookings` | One patient request | Create, assign, every status change | Board, booking details, reports | The core record. Its status, ambulance and ETA drive the whole board |
+| `booking_status_history` | One status change of one booking | Every create and transition, in the same transaction | Booking details, daily summary | A timestamp for every status change (required), and the source of "average time to pickup" |
+| `outbox_events` | One event to tell the patient about (assigned or completed) | Assign and complete, in the **same transaction** as the change | Outbox relay, Messages feed | Makes the booking change and its SMS event atomic: the transactional outbox |
+| `notifications` | One SMS actually sent | The worker, in the same transaction as the send | Messages feed | The idempotency record (one SMS per event) and the proof that it was sent |
+| `schema_migrations` | One applied migration file | Migration runner on startup | Migration runner | Each migration runs exactly once, in order |
+
+### What each table holds
+
+**`ambulances`**: the fleet (12 seeded around Hyderabad, 6 ALS and 6 BLS).
+
+| Column | Meaning |
+|---|---|
+| `vehicle_number` | Registration plate, e.g. `TS09EA1001`. Unique |
+| `type` | `ALS` (advanced life support, preferred for critical cases) or `BLS` (basic) |
+| `lat`, `lng` | Current position, used to find the nearest free ambulance |
+| `status` | `available` or `busy`. Assignment sets busy; completing or cancelling sets it back to available |
+
+**`bookings`**: one row per patient request.
+
+| Column | Meaning |
+|---|---|
+| `patient_name`, `phone` | Who to pick up and who gets the SMS |
+| `pickup_lat`, `pickup_lng` | Pickup point (validated to the Hyderabad area) |
+| `destination_hospital` | Where the patient is taken |
+| `priority` | `critical`, `urgent` or `normal`. Decides board order and ALS/BLS preference |
+| `status` | Where the trip is: `requested` → `assigned` → `en_route` → `at_pickup` → `to_hospital` → `completed`, or `cancelled` |
+| `ambulance_id` | The assigned ambulance. NULL while requested. A partial unique index allows it on only **one active** booking at a time |
+| `eta_minutes` | Estimated arrival, from straight-line distance at 30 km/h |
+| `idempotency_key`, `request_hash` | The client's key for this booking attempt and a hash of the request, so a retried create returns the same booking instead of a duplicate |
+
+**`booking_status_history`**: the audit trail of each booking.
+
+| Column | Meaning |
+|---|---|
+| `booking_id` | Which booking |
+| `from_status`, `to_status` | The move (`from_status` is NULL for the first `requested` row) |
+| `changed_at` | When it happened |
+
+**`outbox_events`**: events waiting to be (or already) sent to SQS.
+
+| Column | Meaning |
+|---|---|
+| `id` | Also the `eventId` the consumer deduplicates on |
+| `event_type` | `booking.assigned` or `booking.completed` |
+| `payload` | Everything the SMS needs (name, phone, vehicle, ETA, hospital), so the consumer never queries bookings |
+| `status` | `pending` → `published`, `sent_directly` (SQS was down, the worker sent it itself), or `failed` (gave up after 24h) |
+| `attempts`, `last_error`, `next_attempt_at` | Retry bookkeeping: backoff from 1s up to 5 minutes |
+
+**`notifications`**: one row per SMS sent.
+
+| Column | Meaning |
+|---|---|
+| `event_id` | The outbox event it came from. **Unique**, which is what stops a duplicate SMS when the same event arrives twice |
+| `booking_id` | Which booking it was about |
+| `message` | The exact text sent |
+| `delivered_via` | `sqs` (normal path) or `direct` (fallback while SQS was down) |
+| `sent_at` | When it was sent |
+
+### Design notes
+
 - **IDs are `bigint GENERATED ALWAYS AS IDENTITY`.** New rows always go at the right-hand end of the primary-key index, which keeps inserts cheap and the index compact.
 - **Check constraints** keep the data consistent:
   - `requested` has no ambulance, while `assigned` through `completed` must have one;
