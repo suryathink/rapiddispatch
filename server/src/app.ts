@@ -9,6 +9,7 @@ import { type QueueHealthCheck, createQueue } from './queue';
 import { ambulancesRouter } from './routes/ambulances.routes';
 import { bookingsRouter } from './routes/bookings.routes';
 import { createHealthRouter } from './routes/health.routes';
+import { notificationsRouter } from './routes/notifications.routes';
 import { reportsRouter } from './routes/reports.routes';
 
 /**
@@ -29,6 +30,7 @@ export function createApp(queue: QueueHealthCheck = createQueue()) {
   app.use('/api', bookingsRouter);
   app.use('/api', ambulancesRouter);
   app.use('/api', reportsRouter);
+  app.use('/api', notificationsRouter);
 
   // Must come after all routes.
   app.use(notFoundHandler);

@@ -87,7 +87,7 @@ export async function relayOutboxBatch(publisher: QueuePublisher, batchSize = BA
 
         if (action === 'send_directly') {
           try {
-            await sendNotificationOnce(message);
+            await sendNotificationOnce(message, 'direct');
             await markEventSentDirectly(client, event.id, error);
             result.sentDirectly += 1;
             logger.warn('SQS unavailable; SMS sent directly by the worker', { ...log, error });

@@ -78,9 +78,14 @@ describe('processMessage', () => {
 
     expect(await drain(queue)).toEqual(['sent']);
 
-    const { rows } = await pool.query('SELECT event_id, booking_id, message FROM notifications');
+    const { rows } = await pool.query('SELECT event_id, booking_id, message, delivered_via FROM notifications');
     expect(rows).toEqual([
-      { event_id: event.eventId, booking_id: event.payload.bookingId, message: buildSmsText(event) },
+      {
+        event_id: event.eventId,
+        booking_id: event.payload.bookingId,
+        message: buildSmsText(event),
+        delivered_via: 'sqs',
+      },
     ]);
     const smsLog = info.mock.calls.find(([msg]) => msg === 'SMS sent');
     expect(smsLog?.[1]).toMatchObject({ to: '98XXXXXX10' });

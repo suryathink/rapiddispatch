@@ -28,7 +28,7 @@ export async function processMessage(consumer: QueueConsumer, received: Received
   }
   const message = parsed.data;
 
-  const sent = await sendNotificationOnce(message);
+  const sent = await sendNotificationOnce(message, 'sqs');
 
   await consumer.delete(received.receiptHandle);
 

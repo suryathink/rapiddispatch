@@ -1,6 +1,12 @@
+import { pool } from '@/db/pool';
 import { withTransaction } from '@/db/transaction';
-import type { QueueMessage } from '@/domain/events';
-import { insertNotificationOnce } from '@/queries/notifications.db';
+import type { EventType, QueueMessage } from '@/domain/events';
+import {
+  type DeliveryPath,
+  type NotificationFeedRow,
+  insertNotificationOnce,
+  listNotificationFeed,
+} from '@/queries/notifications.db';
 import { logger } from '@/utils/logger';
 
 /** '9876543210' → '98XXXXXX10'. Phone numbers are personal data and never logged in full. */
@@ -27,14 +33,18 @@ export function buildSmsText(message: QueueMessage): string {
  *
  * The SMS is sent before COMMIT: if the process dies first, the row rolls back and a retry sends it.
  * Returns true if this call sent it, false if it had already been sent.
+ *
+ * deliveredVia records which path sent it ('sqs' from the consumer, 'direct' from the relay's fallback);
+ * the Messages page shows it.
  */
-export async function sendNotificationOnce(message: QueueMessage): Promise<boolean> {
+export async function sendNotificationOnce(message: QueueMessage, deliveredVia: DeliveryPath): Promise<boolean> {
   return withTransaction(async (client) => {
     const smsText = buildSmsText(message);
     const isNew = await insertNotificationOnce(client, {
       eventId: message.eventId,
       bookingId: message.payload.bookingId,
       message: smsText,
+      deliveredVia,
     });
     if (!isNew) {
       return false;
@@ -44,8 +54,74 @@ export async function sendNotificationOnce(message: QueueMessage): Promise<boole
       eventId: message.eventId,
       type: message.type,
       to: maskPhone(message.payload.phone),
+      via: deliveredVia,
       sms: smsText,
     });
     return true;
   });
+}
+
+/**
+ * Where an SMS is on its way to the patient:
+ *   in_outbox  saved with the booking change; the relay has not published it yet (or is retrying)
+ *   on_queue   published to SQS; the consumer has not sent it yet
+ *   sent       the worker sent it (the notifications row exists)
+ *   failed     the relay gave up after 24h
+ */
+export type SmsState = 'in_outbox' | 'on_queue' | 'sent' | 'failed';
+
+/** One entry of GET /api/notifications. The phone is masked: the page is on a shared screen. */
+export type SmsFeedItem = {
+  eventId: number;
+  bookingId: number;
+  type: EventType;
+  patientName: string;
+  to: string;
+  /** The text that was sent, or that will be sent once it is delivered. */
+  message: string;
+  state: SmsState;
+  via: DeliveryPath | null;
+  /** Failed publish attempts so far; above 0 while in_outbox means SQS is being retried. */
+  attempts: number;
+  /** When the booking change happened (the outbox event was written in the same transaction). */
+  createdAt: string;
+  sentAt: string | null;
+  /** From the booking change to the SMS being sent, in seconds. */
+  deliverySeconds: number | null;
+};
+
+function smsState(row: NotificationFeedRow): SmsState {
+  if (row.sentAt) return 'sent';
+  if (row.outboxStatus === 'failed') return 'failed';
+  if (row.outboxStatus === 'published') return 'on_queue';
+  return 'in_outbox';
+}
+
+export function toSmsFeedItem(row: NotificationFeedRow): SmsFeedItem {
+  const queued: QueueMessage = {
+    eventId: row.eventId,
+    type: row.eventType,
+    occurredAt: row.createdAt.toISOString(),
+    payload: row.payload,
+  };
+  return {
+    eventId: row.eventId,
+    bookingId: row.payload.bookingId,
+    type: row.eventType,
+    patientName: row.payload.patientName,
+    to: maskPhone(row.payload.phone),
+    message: row.message ?? buildSmsText(queued),
+    state: smsState(row),
+    via: row.deliveredVia,
+    attempts: row.attempts,
+    createdAt: row.createdAt.toISOString(),
+    sentAt: row.sentAt?.toISOString() ?? null,
+    deliverySeconds: row.sentAt ? Math.round((row.sentAt.getTime() - row.createdAt.getTime()) / 100) / 10 : null,
+  };
+}
+
+/** The newest SMS events, sent or still on their way, newest first. */
+export async function listSmsFeed(limit: number): Promise<SmsFeedItem[]> {
+  const rows = await listNotificationFeed(pool, limit);
+  return rows.map(toSmsFeedItem);
 }
