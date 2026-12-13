@@ -20,7 +20,7 @@ All data is made up.
 | Daily summary | https://api.rapid-dispatch.suryathink.com/api/reports/daily-summary |
 | Patient SMS (sent and on their way) | https://api.rapid-dispatch.suryathink.com/api/notifications |
 
-The frontend is on Vercel; the API and worker run on EC2 in Sydney behind Caddy (HTTPS), with RDS Postgres and SQS in the same region. See [Deployment](#deployment-aws-sydney--vercel).
+The frontend is on Vercel; the API and worker run on AWS EC2 behind Caddy (HTTPS), with AWS RDS Postgres and AWS SQS. See [Deployment](#deployment-aws--vercel).
 
 ---
 
@@ -90,19 +90,19 @@ In production mode the server refuses to start, and lists every problem at once,
 
 `npm run prod` in `client/` builds the frontend and serves it at http://localhost:4173. The build calls the API URL in `client/.env.production` (the deployed API); to point a local build at your local API, put `VITE_API_URL=http://localhost:4000/api` in `client/.env.production.local`.
 
-### Deployment (AWS Sydney + Vercel)
+### Deployment (AWS + Vercel)
 
 ```mermaid
 flowchart LR
     U["Dispatcher's browser"] -- "https" --> V["Vercel<br/>React build"]
     U -- "https://API_DOMAIN/api" --> C
-    subgraph EC2["EC2, ap-southeast-2 (Sydney)"]
+    subgraph EC2["AWS EC2"]
         C["Caddy<br/>automatic HTTPS"] --> A["api container"]
         W["worker container"]
     end
-    A --> R[("RDS Postgres<br/>Sydney")]
+    A --> R[("AWS RDS<br/>Postgres")]
     W --> R
-    W <--> Q[["SQS + DLQ<br/>Sydney"]]
+    W <--> Q[["AWS SQS<br/>+ DLQ"]]
 ```
 
 - **CI** (`.github/workflows/ci.yml`): every push runs typecheck, format check and all tests against a real Postgres for the server, and lint, format check and a production build for the client.
@@ -113,11 +113,11 @@ flowchart LR
 
   On start, the API and worker apply any pending migrations; an advisory lock makes sure only one of them runs them.
 - **Frontend:** Vercel builds `client/` on every push (`client/vercel.json`).
-- **Everything that talks to the database is in one region.** EC2, RDS and SQS are all in Sydney: each assignment makes several database round trips, so they must be local. For users in India, all three would move to Mumbai together.
+- **Everything that talks to the database is in one AWS region.** EC2, RDS and SQS sit together: each assignment makes several database round trips, so they must be close to each other.
 
 **One-time setup:**
 1. **IAM role:** create a role for EC2 with the SQS policy (`sqs:SendMessage`, `ReceiveMessage`, `DeleteMessage`, `GetQueueAttributes` on the queue ARN).
-2. **EC2:** launch in Sydney with:
+2. **EC2:** launch in the same region as RDS and SQS, with:
    - Ubuntu Server LTS (26.04 here), `t3.micro` (or `t3.small`);
    - the IAM role from step 1;
    - a security group allowing 80 and 443 from anywhere, and 22 from anywhere too: GitHub Actions deploys over SSH from changing IP addresses. That's safe because the EC2 Ubuntu image accepts only SSH keys, never passwords;
