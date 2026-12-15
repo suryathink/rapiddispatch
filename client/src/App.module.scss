@@ -1,4 +1,5 @@
 @use '@/styles/tokens' as *;
+@use '@/styles/mixins' as *;
 
 .app {
   min-height: 100vh;
@@ -9,7 +10,11 @@
   margin: 0 auto;
   padding: 28px 32px 48px;
 
-  @media (max-width: 760px) {
-    padding: 20px 16px 40px;
+  @include below($breakpoint-tablet) {
+    padding: 24px 20px 40px;
+  }
+
+  @include below($breakpoint-phone) {
+    padding: 16px 12px 32px;
   }
 }

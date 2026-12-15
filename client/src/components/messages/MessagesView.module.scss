@@ -19,6 +19,10 @@ $sms-state-colors: (
   font-size: 1.9rem;
   font-weight: 700;
   letter-spacing: -0.02em;
+
+  @include below($breakpoint-phone) {
+    font-size: 1.5rem;
+  }
 }
 
 .subtitle {
@@ -31,6 +35,12 @@ $sms-state-colors: (
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 14px;
+
+  // Phones: always two counters per row.
+  @include below($breakpoint-phone) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
 }
 
 .stat {
@@ -40,6 +50,10 @@ $sms-state-colors: (
   flex-direction: column;
   gap: 2px;
   padding: 16px 20px;
+
+  @include below($breakpoint-phone) {
+    padding: 12px 14px;
+  }
 }
 
 .label {
@@ -51,6 +65,10 @@ $sms-state-colors: (
   font-size: 2rem;
   font-weight: 700;
   line-height: 1.1;
+
+  @include below($breakpoint-phone) {
+    font-size: 1.6rem;
+  }
 
   small {
     font-size: 0.95rem;
@@ -86,6 +104,10 @@ $sms-state-colors: (
   gap: 8px;
   padding: 14px 18px;
   border-left: 4px solid var(--accent);
+
+  @include below($breakpoint-phone) {
+    padding: 12px 14px;
+  }
   // New messages slide in, so a send that just happened catches the eye.
   animation: appear 0.4s ease-out;
 }

@@ -50,3 +50,11 @@ select {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+// iPhones zoom into any input with text under 16px when it gets focus; 16px keeps the page still.
+@include below($breakpoint-phone) {
+  input,
+  select {
+    font-size: 16px;
+  }
+}

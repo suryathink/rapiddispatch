@@ -29,3 +29,10 @@
     }
   }
 }
+
+// Styles for screens up to `$width` wide, e.g. `@include below($breakpoint-phone) { ... }`.
+@mixin below($width) {
+  @media (max-width: $width) {
+    @content;
+  }
+}

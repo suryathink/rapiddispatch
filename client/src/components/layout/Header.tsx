@@ -56,7 +56,7 @@ export function Header({ view, onViewChange, onNewBooking, lastUpdated, connecti
 
       <div className={styles.live} data-state={connectionError ? 'error' : 'ok'} role="status">
         <span className={styles.dot} aria-hidden="true" />
-        {liveText}
+        <span className={styles.liveText}>{liveText}</span>
       </div>
 
       <Button variant="brand" onClick={onNewBooking}>

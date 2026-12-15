@@ -74,3 +74,7 @@ $font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
 $header-height: 72px;
 $page-max-width: 1440px;
+
+// Screen widths where the layout changes: phones, then tablets and small laptops.
+$breakpoint-phone: 640px;
+$breakpoint-tablet: 1100px;

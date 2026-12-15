@@ -30,6 +30,10 @@ $summary-colors: map.merge(
   font-size: 1.9rem;
   font-weight: 700;
   letter-spacing: -0.02em;
+
+  @include below($breakpoint-phone) {
+    font-size: 1.5rem;
+  }
 }
 
 .subtitle {
@@ -45,6 +49,10 @@ $summary-colors: map.merge(
   border: 1px solid $border;
   border-radius: $radius-sm;
   background: $surface;
+
+  @include below($breakpoint-phone) {
+    width: 100%;
+  }
 
   span {
     font-size: 0.8rem;
@@ -66,6 +74,12 @@ $summary-colors: map.merge(
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 14px;
+
+  // Phones: two numbers per row instead of one tall stack.
+  @include below($breakpoint-phone) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
 }
 
 .stat {
@@ -75,6 +89,10 @@ $summary-colors: map.merge(
   flex-direction: column;
   gap: 4px;
   padding: 20px 22px;
+
+  @include below($breakpoint-phone) {
+    padding: 14px;
+  }
 }
 
 .label {
@@ -87,6 +105,10 @@ $summary-colors: map.merge(
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
+
+  @include below($breakpoint-phone) {
+    font-size: 1.9rem;
+  }
 
   small {
     font-size: 1rem;
@@ -106,7 +128,7 @@ $summary-colors: map.merge(
   gap: 14px;
   align-items: start;
 
-  @media (max-width: 900px) {
+  @include below($breakpoint-tablet) {
     grid-template-columns: 1fr;
   }
 }
@@ -115,6 +137,10 @@ $summary-colors: map.merge(
   @include panel;
 
   padding: 22px;
+
+  @include below($breakpoint-phone) {
+    padding: 16px;
+  }
 
   h3 {
     @include section-title;
@@ -141,6 +167,12 @@ $summary-colors: map.merge(
     align-items: center;
     gap: 10px;
     font-size: 0.9rem;
+
+    @include below($breakpoint-phone) {
+      grid-template-columns: 10px 84px 1fr 28px;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
 
     @each $status, $color in $summary-colors {
       &[data-status='#{$status}'] {

@@ -1,9 +1,14 @@
 @use '@/styles/tokens' as *;
+@use '@/styles/mixins' as *;
 
 .page {
   display: flex;
   flex-direction: column;
   gap: 28px;
+
+  @include below($breakpoint-phone) {
+    gap: 20px;
+  }
 }
 
 .heading {
@@ -19,6 +24,10 @@
   font-size: 1.9rem;
   font-weight: 700;
   letter-spacing: -0.02em;
+
+  @include below($breakpoint-phone) {
+    font-size: 1.5rem;
+  }
 }
 
 .subtitle {
@@ -34,6 +43,11 @@
   border-radius: 10px;
   background: $column-bg;
 
+  // Phones: the filter takes the full width under the heading.
+  @include below($breakpoint-phone) {
+    width: 100%;
+  }
+
   button {
     padding: 6px 16px;
     border: 0;
@@ -43,6 +57,11 @@
     font-weight: 500;
     color: $ink-soft;
     cursor: pointer;
+
+    @include below($breakpoint-phone) {
+      flex: 1;
+      padding: 6px 4px;
+    }
 
     &[aria-pressed='true'] {
       background: $surface;

@@ -1,3 +1,6 @@
+@use '@/styles/tokens' as *;
+@use '@/styles/mixins' as *;
+
 // Five columns side by side; narrower screens scroll sideways rather than squashing the cards.
 .board {
   display: grid;
@@ -6,4 +9,20 @@
   align-items: start;
   overflow-x: auto;
   padding-bottom: 8px;
+
+  // When it scrolls, each swipe stops cleanly at the start of a column.
+  @include below($breakpoint-tablet) {
+    grid-template-columns: repeat(5, 260px);
+    scroll-snap-type: x mandatory;
+
+    > * {
+      scroll-snap-align: start;
+    }
+  }
+
+  // Phones: one column fills most of the screen, with the next one peeking in to show you can swipe.
+  @include below($breakpoint-phone) {
+    grid-template-columns: repeat(5, 85%);
+    gap: 10px;
+  }
 }
